@@ -45,12 +45,53 @@ export function colorClass(color: string | undefined): string {
   return `nk-color-${key}`;
 }
 
-/** A handful of common hex colors for the quick-pick row in the color picker. */
-export const COMMON_COLORS = [
-  "#eb5757", "#f2994a", "#f2c94c", "#6fcf97", "#27ae60",
-  "#56ccf2", "#2f80ed", "#9b51e0", "#bb6bd9", "#eb2f96",
-  "#111827", "#6b7280", "#d1d5db", "#ffffff",
+/**
+ * Extra named solid colours offered next to the palette (they're stored as
+ * hex). Names differ from the palette's so every pill reads unambiguously.
+ */
+export const NAMED_COLORS: { name: string; hex: string }[] = [
+  { name: "Coral", hex: "#eb5757" },
+  { name: "Tangerine", hex: "#f2994a" },
+  { name: "Sunflower", hex: "#f2c94c" },
+  { name: "Mint", hex: "#6fcf97" },
+  { name: "Emerald", hex: "#27ae60" },
+  { name: "Sky", hex: "#56ccf2" },
+  { name: "Azure", hex: "#2f80ed" },
+  { name: "Violet", hex: "#9b51e0" },
+  { name: "Orchid", hex: "#bb6bd9" },
+  { name: "Magenta", hex: "#eb2f96" },
+  { name: "Ink", hex: "#111827" },
+  { name: "Slate", hex: "#6b7280" },
+  { name: "Silver", hex: "#d1d5db" },
+  { name: "White", hex: "#ffffff" },
 ];
+
+/** @deprecated kept for anything still importing the old swatch list. */
+export const COMMON_COLORS = NAMED_COLORS.map((c) => c.hex);
+
+export interface HSV { h: number; s: number; v: number } // h 0–360, s/v 0–1
+
+export function hexToHsv(hex: string): HSV {
+  const n = parseInt((normalizeHex(hex) ?? "#000000").slice(1), 16);
+  const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  let h = 0;
+  if (d) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+  }
+  return { h, s: max ? d / max : 0, v: max };
+}
+
+export function hsvToHex({ h, s, v }: HSV): string {
+  const f = (n: number) => {
+    const k = (n + h / 60) % 6;
+    return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
+  };
+  return "#" + [f(5), f(3), f(1)].map((x) => Math.round(x * 255).toString(16).padStart(2, "0")).join("");
+}
 
 export function isHexColor(color?: string): boolean {
   return !!color && /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(color.trim());

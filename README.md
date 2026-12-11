@@ -85,8 +85,10 @@ Log a task without opening the board, which suits ad-hoc requests that turn up m
   text, the `.md` file itself, save as `.md`, or copy an `obsidian://` link.
 - **Undo / redo** across the board, timeline, card modal and settings: `Ctrl/Cmd+Z`, `Ctrl+Shift+Z`
   or `Ctrl+Y`.
-- Random icons, a dd/mm/yyyy date field, Notion colours for tags and columns, light and dark themes,
-  adjustable column width and shadow.
+- **Colours** for tags, columns and quests: one list of named pills (the Notion palette plus extra
+  solid colours like Coral, Emerald or Azure), and **Custom…** for any colour: drag the square and
+  hue bar, or type a hex.
+- Random icons, a dd/mm/yyyy date field, light and dark themes, adjustable column width and shadow.
 
 ## Touch / iPad
 

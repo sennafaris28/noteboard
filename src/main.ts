@@ -72,7 +72,7 @@ export default class NoteBoardPlugin extends Plugin {
       console.warn("NoteBoard: .kanban extension already registered.", e);
     }
 
-    this.addRibbonIcon("layout-dashboard", "New kanban board", () =>
+    this.addRibbonIcon("square-kanban", "New kanban board", () =>
       this.createBoard()
     );
 

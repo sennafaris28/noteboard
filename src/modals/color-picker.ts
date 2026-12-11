@@ -1,20 +1,23 @@
 import { NkModal } from "./base";
-import { App, Modal, Notice, Setting } from "obsidian";
+import { App, Notice, Setting, setIcon } from "obsidian";
 import {
   COLOR_KEYS,
-  COMMON_COLORS,
+  HSV,
+  NAMED_COLORS,
   NOTION_COLORS,
   applyColor,
+  hexToHsv,
+  hsvToHex,
   isHexColor,
   normalizeHex,
   randomColor,
 } from "../colors";
 
 /**
- * Render a color picker into `container`: the full named palette (each shown as
- * a colored chip so the box + colored text explains the color), a row of common
- * hex swatches, and a free-form hex input. `onPick` fires with a palette key or
- * a normalized hex string.
+ * Render a color picker into `container`: one "Color" list of named pills (the
+ * palette, then extra solid colours), plus a Custom pill that opens a picker
+ * (saturation/brightness square, hue bar, hex field). `onPick` fires with a
+ * palette key or a normalized hex string.
  */
 export function renderColorPicker(
   container: HTMLElement,
@@ -22,58 +25,131 @@ export function renderColorPicker(
   onPick: (color: string) => void
 ): void {
   const wrap = container.createDiv({ cls: "nk-colorpicker" });
-
-  // --- Palette (horizontal, wraps into rows) ---
-  wrap.createDiv({ cls: "nk-cp-label", text: "Palette" });
+  wrap.createDiv({ cls: "nk-cp-label", text: "Color" });
   const list = wrap.createDiv({ cls: "nk-cp-list" });
-  for (const key of COLOR_KEYS) {
-    const chip = list.createSpan({ cls: "nk-chip nk-cp-chip" });
-    applyColor(chip, key);
-    chip.setText(NOTION_COLORS[key].label);
-    if (current === key) chip.addClass("is-sel");
-    chip.addEventListener("click", () => onPick(key));
-  }
+  const cur = (current ?? "").toLowerCase();
 
-  // --- Common colors ---
-  wrap.createDiv({ cls: "nk-cp-label", text: "Common colors" });
-  const swatches = wrap.createDiv({ cls: "nk-cp-swatches" });
-  for (const hex of COMMON_COLORS) {
-    const sw = swatches.createSpan({ cls: "nk-cp-swatch" });
-    sw.style.background = hex;
-    sw.setAttr("aria-label", hex);
-    if (current.toLowerCase() === hex.toLowerCase()) sw.addClass("is-sel");
-    sw.addEventListener("click", () => onPick(hex));
-  }
+  const pill = (text: string, color: string, selected: boolean) => {
+    const chip = list.createSpan({ cls: "nk-chip nk-cp-chip", text });
+    applyColor(chip, color);
+    if (selected) chip.addClass("is-sel");
+    chip.addEventListener("click", () => onPick(color));
+    return chip;
+  };
+  for (const key of COLOR_KEYS) pill(NOTION_COLORS[key].label, key, cur === key);
+  for (const c of NAMED_COLORS) pill(c.name, c.hex, cur === c.hex);
 
-  // --- Hex input ---
-  const hexRow = wrap.createDiv({ cls: "nk-cp-hexrow" });
-  hexRow.createSpan({ cls: "nk-cp-label nk-cp-label-inline", text: "Hex" });
-  const preview = hexRow.createSpan({ cls: "nk-cp-hexpreview" });
-  if (isHexColor(current)) preview.style.background = current;
-  const input = hexRow.createEl("input", {
-    cls: "nk-cp-hexinput",
-    attr: { type: "text", placeholder: "#8b5cf6", spellcheck: "false" },
-  });
-  if (isHexColor(current)) input.value = current;
-  const apply = () => {
-    const v = normalizeHex(input.value);
-    if (v) {
-      onPick(v);
-    } else if (input.value.trim()) {
-      new Notice("Enter a valid hex color, e.g. #8b5cf6");
+  // A custom hex that isn't one of the named ones shows as its own pill.
+  const isCustom = isHexColor(current) && !NAMED_COLORS.some((c) => c.hex === cur);
+  if (isCustom) pill(cur, cur, true).addClass("nk-cp-mono");
+
+  const customBtn = list.createSpan({ cls: "nk-chip nk-cp-chip nk-cp-custom" });
+  setIcon(customBtn.createSpan({ cls: "nk-cp-custom-icon" }), "pipette");
+  customBtn.appendText("Custom…");
+  const panelHost = wrap.createDiv();
+  customBtn.addEventListener("click", () => {
+    if (panelHost.hasChildNodes()) {
+      panelHost.empty();
+      customBtn.removeClass("is-open");
+      return;
     }
+    customBtn.addClass("is-open");
+    customPanel(panelHost, isHexColor(current) ? cur : "#8b5cf6", onPick);
+  });
+}
+
+/** The custom colour picker: drag the square and the hue bar, or type a hex. */
+function customPanel(host: HTMLElement, start: string, onPick: (hex: string) => void): void {
+  let hsv: HSV = hexToHsv(start);
+  let hex = normalizeHex(start) ?? "#8b5cf6";
+  const panel = host.createDiv({ cls: "nk-cp-panel" });
+  const area = panel.createDiv({ cls: "nk-cp-area" });
+  area.createDiv({ cls: "nk-cp-area-white" });
+  area.createDiv({ cls: "nk-cp-area-black" });
+  const areaKnob = area.createDiv({ cls: "nk-cp-knob" });
+  const hue = panel.createDiv({ cls: "nk-cp-hue" });
+  const hueKnob = hue.createDiv({ cls: "nk-cp-knob" });
+
+  const row = panel.createDiv({ cls: "nk-cp-row" });
+  const preview = row.createSpan({ cls: "nk-chip nk-cp-preview" });
+  const input = row.createEl("input", {
+    cls: "nk-cp-hexinput",
+    attr: { type: "text", spellcheck: "false", maxlength: "7", placeholder: "#8b5cf6" },
+  });
+  const use = row.createEl("button", { cls: "mod-cta", text: "Use colour" });
+
+  const render = (fromHsv: boolean, keepInput = false) => {
+    if (fromHsv) hex = hsvToHex(hsv);
+    area.style.background = `hsl(${hsv.h}, 100%, 50%)`;
+    areaKnob.style.left = `${hsv.s * 100}%`;
+    areaKnob.style.top = `${(1 - hsv.v) * 100}%`;
+    areaKnob.style.background = hex;
+    hueKnob.style.left = `${(hsv.h / 360) * 100}%`;
+    hueKnob.style.background = `hsl(${hsv.h}, 100%, 50%)`;
+    applyColor(preview, hex);
+    preview.setText(hex);
+    if (!keepInput) {
+      input.value = hex;
+      input.removeClass("is-invalid");
+    }
+  };
+  drag(area, (x, y) => {
+    hsv = { ...hsv, s: x, v: 1 - y };
+    render(true);
+  });
+  drag(hue, (x) => {
+    hsv = { ...hsv, h: Math.min(x * 360, 359.9) };
+    render(true);
+  });
+  input.addEventListener("input", () => {
+    const v = normalizeHex(input.value);
+    input.toggleClass("is-invalid", !v);
+    if (!v) return;
+    hex = v;
+    hsv = hexToHsv(v);
+    render(false, true);
+  });
+  const commit = () => {
+    const v = normalizeHex(input.value) ?? hex;
+    onPick(v);
   };
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      apply();
+      e.stopPropagation();
+      if (normalizeHex(input.value)) commit();
+      else new Notice("Enter a valid hex color, e.g. #8b5cf6");
     }
   });
-  input.addEventListener("blur", apply);
-  input.addEventListener("input", () => {
-    const v = normalizeHex(input.value);
-    preview.style.background = v ?? "transparent";
+  use.addEventListener("click", commit);
+  render(false);
+}
+
+/** Pointer dragging inside `el`, reporting x/y as 0–1 fractions of its size. */
+function drag(el: HTMLElement, onMove: (x: number, y: number) => void): void {
+  const report = (e: PointerEvent) => {
+    const r = el.getBoundingClientRect();
+    onMove(
+      Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
+      Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))
+    );
+  };
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    el.setPointerCapture(e.pointerId);
+    el.addClass("is-dragging");
+    report(e);
+    e.preventDefault();
   });
+  el.addEventListener("pointermove", (e) => {
+    if (el.hasPointerCapture(e.pointerId)) report(e);
+  });
+  const stop = (e: PointerEvent) => {
+    if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+    el.removeClass("is-dragging");
+  };
+  el.addEventListener("pointerup", stop);
+  el.addEventListener("pointercancel", stop);
 }
 
 /** Modal to create a new group: name + color picker. */

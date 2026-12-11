@@ -170,7 +170,7 @@ export class KanbanView extends TextFileView {
   }
 
   getIcon(): string {
-    return "layout-dashboard";
+    return "square-kanban";
   }
 
   // ---- TextFileView contract -------------------------------------------
