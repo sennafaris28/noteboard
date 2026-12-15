@@ -6,6 +6,8 @@ const DONE_RE = /^(done|complete|completed)$/i;
 const ABANDONED_RE = /^(abandoned|cancell?ed|dropped|won'?t do)$/i;
 /** Parked tasks are paused on purpose: still open, but never overdue. */
 const PARKED_RE = /^(parked|paused|on[ -]?hold)$/i;
+/** Backlog tasks wait on the board for a sprint: they never show in the sprint view. */
+const BACKLOG_RE = /^backlog$/i;
 /** Archived tasks are put away: hidden from Journey/Timeline, out of progress. */
 const ARCHIVED_RE = /^archived?$/i;
 
@@ -44,18 +46,48 @@ export const PARKED_COLOR = "orange";
 export function ensureParkedStatus(config: BoardConfig): boolean {
   if (config.parkedSeeded) return false;
   config.parkedSeeded = true;
-  const def = config.properties.find((p) => p.name === config.groupBy);
-  if (!def || def.type !== "select") return true;
-  const options = (def.options ??= []);
-  if (!options.some((o) => PARKED_RE.test(o.name))) {
-    const at = options.findIndex((o) => isClosedStatus(o.name) || ARCHIVED_RE.test(o.name));
-    options.splice(at < 0 ? options.length : at, 0, { name: PARKED_STATUS, color: PARKED_COLOR });
-  }
-  if (!config.columns.some((c) => PARKED_RE.test(c.id))) {
-    const at = config.columns.findIndex((c) => isClosedStatus(c.id) || ARCHIVED_RE.test(c.id));
-    config.columns.splice(at < 0 ? config.columns.length : at, 0, { id: PARKED_STATUS, color: PARKED_COLOR });
-  }
+  const closedAt = (n: string) => isClosedStatus(n) || ARCHIVED_RE.test(n);
+  seedStatus(config, PARKED_RE, PARKED_STATUS, PARKED_COLOR, closedAt);
   return true;
+}
+
+export const BACKLOG_STATUS = "Backlog";
+export const BACKLOG_COLOR = "brown";
+
+/** Give the board a Backlog status once, as its first option + column. */
+export function ensureBacklogStatus(config: BoardConfig): boolean {
+  if (config.backlogSeeded) return false;
+  config.backlogSeeded = true;
+  seedStatus(config, BACKLOG_RE, BACKLOG_STATUS, BACKLOG_COLOR, () => true);
+  return true;
+}
+
+/**
+ * Add a status option + column unless one matching `re` exists. It goes
+ * before the first name `before` accepts (or at the end).
+ */
+function seedStatus(
+  config: BoardConfig,
+  re: RegExp,
+  name: string,
+  color: string,
+  before: (name: string) => boolean
+): void {
+  const def = config.properties.find((p) => p.name === config.groupBy);
+  if (!def || def.type !== "select") return;
+  const options = (def.options ??= []);
+  if (!options.some((o) => re.test(o.name))) {
+    const at = options.findIndex((o) => before(o.name));
+    options.splice(at < 0 ? options.length : at, 0, { name, color });
+  }
+  if (!config.columns.some((c) => re.test(c.id))) {
+    const at = config.columns.findIndex((c) => before(c.id));
+    config.columns.splice(at < 0 ? config.columns.length : at, 0, { id: name, color });
+  }
+}
+
+export function isBacklog(config: BoardConfig, card: Card): boolean {
+  return BACKLOG_RE.test(statusOf(config, card));
 }
 
 /** Where "Resume" sends a parked task: In progress if the board has it, else the first open status. */
@@ -64,7 +96,7 @@ export function resumeStatus(config: BoardConfig): string {
   const names = (def?.options ?? []).map((o) => o.name);
   return (
     names.find((n) => /^in[ -]?progress$/i.test(n)) ??
-    names.find((n) => !isClosedStatus(n) && !PARKED_RE.test(n) && !ARCHIVED_RE.test(n)) ??
+    names.find((n) => !isClosedStatus(n) && !PARKED_RE.test(n) && !ARCHIVED_RE.test(n) && !BACKLOG_RE.test(n)) ??
     ""
   );
 }

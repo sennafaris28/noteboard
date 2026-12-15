@@ -61,6 +61,8 @@ export interface SprintRules {
   isDone(card: Card): boolean;
   isAbandoned(card: Card): boolean;
   isArchived(card: Card): boolean;
+  /** Backlog tasks wait on the board and never join a sprint. */
+  isBacklog(card: Card): boolean;
   statusText(card: Card): string;
 }
 
@@ -71,7 +73,7 @@ export interface SprintRules {
  * - open and due in the window, or logged (`Created`) in it;
  * - in the current sprint also: open tasks that are in progress, or overdue
  *   from an earlier sprint (carried over).
- * Archived tasks are put away and never shown.
+ * Archived and Backlog tasks are never shown.
  */
 export function sprintEntries(
   cards: Card[],
@@ -87,7 +89,7 @@ export function sprintEntries(
   const out: SprintEntry[] = [];
 
   for (const card of cards) {
-    if (rules.isArchived(card)) continue;
+    if (rules.isArchived(card) || rules.isBacklog(card)) continue;
     const due = parseDate(card.props[TASK_DUE]);
     const created = parseDate(card.props[TASK_CREATED]);
     const closed = parseDate(card.props[TASK_CLOSED]);

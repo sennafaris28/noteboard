@@ -87,6 +87,8 @@ export interface BoardConfig {
   hiddenViews?: ViewMode[];
   /** Set once the Parked status has been offered, so deleting it sticks. */
   parkedSeeded?: boolean;
+  /** Set once the Backlog status has been offered, so deleting it sticks. */
+  backlogSeeded?: boolean;
 }
 
 export type GroupMode = "quest" | "status";
@@ -155,6 +157,7 @@ export function defaultBoard(folder: string): BoardConfig {
         name: "Status",
         type: "select",
         options: [
+          { name: "Backlog", color: "brown" },
           { name: "Not started", color: "gray" },
           { name: "In progress", color: "blue" },
           { name: "Parked", color: "orange" },
@@ -165,6 +168,7 @@ export function defaultBoard(folder: string): BoardConfig {
       { name: "Due", type: "date" },
     ],
     columns: [
+      { id: "Backlog", color: "brown" },
       { id: "Not started", color: "gray" },
       { id: "In progress", color: "blue" },
       { id: "Parked", color: "orange" },
@@ -188,5 +192,6 @@ export function defaultBoard(folder: string): BoardConfig {
     journeyCollapsed: [],
     journeyStacked: [],
     parkedSeeded: true,
+    backlogSeeded: true,
   };
 }

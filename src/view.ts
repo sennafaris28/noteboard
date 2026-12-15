@@ -56,7 +56,9 @@ import { renderJourney } from "./journey";
 import { renderSprint } from "./sprint";
 import { isTouch, onHold, onLongPress } from "./touch";
 import {
+  ensureBacklogStatus,
   ensureParkedStatus,
+  isBacklog,
   isAbandoned,
   isArchived,
   isDone,
@@ -191,8 +193,10 @@ export class KanbanView extends TextFileView {
 
   setViewData(data: string, _clear: boolean): void {
     this.config = parseBoard(data);
-    // One-time: give the board a Parked status (separate from Dropped).
-    if (ensureParkedStatus(this.config)) this.requestSave();
+    // One-time: Parked (separate from Dropped) and Backlog (kept out of sprints).
+    const seededParked = ensureParkedStatus(this.config);
+    const seededBacklog = ensureBacklogStatus(this.config);
+    if (seededParked || seededBacklog) this.requestSave();
     this.render();
   }
 
@@ -397,6 +401,7 @@ export class KanbanView extends TextFileView {
       isDone: (c) => isDone(this.config, c),
       isAbandoned: (c) => isAbandoned(this.config, c),
       isArchived: (c) => isArchived(this.config, c),
+      isBacklog: (c) => isBacklog(this.config, c),
       statusText: statusOf,
       isRadiant: (c) => !!c.quest && this.radiantQuests.has(c.quest),
       questColor: (name) => this.config.questColumns?.find((c) => c.id === name)?.color,

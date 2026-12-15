@@ -53,9 +53,14 @@ Work/
 
 ## Statuses
 
-Group-by status is a normal select property. Four names get special treatment:
+Group-by status is a normal select property. Five names get special treatment:
 **Done** (✓), **Abandoned** / Cancelled / Dropped / Won't do (red ✕, left out of progress),
-**Parked** / Paused / On hold and **Archived** (hidden from Journey and Timeline, still on the Board).
+**Parked** / Paused / On hold, **Backlog** (on the Board, never in the Sprint view) and **Archived**
+(hidden from Journey and Timeline, still on the Board).
+
+**Backlog** holds tasks that are waiting for a sprint. They keep their own column on the Board (every
+board gets it once, as the first column) but never show in the Sprint view, even when they're due or
+logged inside the sprint. Change the status to pull one into the sprint.
 
 **Parked** is for work you paused on purpose, as opposed to work you dropped. A parked task stays
 open and still counts toward progress, but it is never marked overdue: it shows dashed amber with a
