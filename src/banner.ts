@@ -6,7 +6,7 @@ import { listQuests } from "./quests";
 import { applyColor } from "./colors";
 import { dayNum, parseDate, shortDate, today } from "./dates";
 import { randomIconFor } from "./modals/emoji-picker";
-import { isAbandoned, isArchived, isDone, isParked, progressOf } from "./status";
+import { applyQuestStatus, isAbandoned, isArchived, isDone, isParked, progressOf, questStatusOf } from "./status";
 
 /** Where a note sits relative to a board. */
 export interface QuestContext {
@@ -99,9 +99,11 @@ export function renderQuestBanner(
   if (!ctx.isQuestNote) renderStatusChip(top, app, config, file);
 
   // Archived tasks are put away: out of the progress and the mini line.
-  const tasks = ctx.quest
-    ? scanCards(app, config).filter((c) => c.quest === ctx.quest && !isArchived(config, c))
-    : [];
+  const questCards = ctx.quest ? scanCards(app, config).filter((c) => c.quest === ctx.quest) : [];
+  // A quest status overrides its tasks' own (as on the board).
+  if (quest) applyQuestStatus(config, questCards, [quest]);
+  const qStatus = questStatusOf(config, quest);
+  const tasks = questCards.filter((c) => !isArchived(config, c));
   const { done: doneN, abandoned: abN, parked: parkN, counted, pct } = progressOf(config, tasks);
   // Radiant quests are endless: no Start/Target, no goal bar.
   const radiant = !!quest?.radiant;
@@ -115,6 +117,7 @@ export function renderQuestBanner(
     const bits = radiant
       ? [`∞ radiant · ${tasks.length - doneN - abN - parkN} open · ${doneN} done`]
       : [`${doneN}/${counted} done · ${pct}%`];
+    if (qStatus) bits.push(`quest status: ${qStatus}`);
     if (parkN) bits.push(`⏸ ${parkN} parked`);
     if (abN) bits.push(`✕ ${abN} abandoned`);
     if (qs || qt) bits.push(`${qs ? shortDate(qs) : "?"} → ${qt ? shortDate(qt) : "?"}`);

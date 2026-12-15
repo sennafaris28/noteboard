@@ -7,6 +7,7 @@ import { dateField } from "../dateinput";
 import { toISODateTime } from "../dates";
 import { AUTO_PROPS } from "../intake";
 import { undo } from "../undo";
+import { newTaskStatus } from "../status";
 
 export interface QuickAddBoard {
   path: string;
@@ -73,7 +74,7 @@ export class QuickAddModal extends NkModal {
     else if (radiant) this.quest = radiant.name;
     else this.quest = config.folder ? INBOX : quests[0]?.name ?? INBOX;
     this.values = {};
-    const first = getProperty(config, config.groupBy)?.options?.[0]?.name;
+    const first = newTaskStatus(config);
     if (first) this.values[config.groupBy] = first;
   }
 

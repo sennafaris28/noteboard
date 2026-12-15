@@ -16,7 +16,10 @@ them back on any time. With one view left, the switcher disappears.
   columns and reorder; moving a card between quests moves the note into that quest's folder.
 - **Journey** — one line per quest with its tasks hanging below it as ordered steps. The line fills up
   as steps are done. Tasks that run in parallel stack under one stop (a *branch*). Each quest shows its
-  goal and scrolls sideways on its own.
+  goal and scrolls sideways on its own. A collapsed quest shows only its header. **Board settings →
+  Journey** switches parts on and off: the quest line, branch markers, finish flag, progress bar,
+  counts, radiant tag, archived count, goal, card icons/status/dates, the add-task card, the New quest
+  button and the lane scrollbar.
 - **Timeline** — one shared date axis, one row per quest (Start → Target, 🏁 at the end), tasks placed by
   their `Due` date. *Rows* or *Weeks* layout, week/month/quarter zoom, a Today marker, resizable quest
   pane. Drag a task to reschedule it; double-click to add one on a date.
@@ -48,6 +51,11 @@ Work/
 - **Radiant quests** (`Type: radiant`) are endless logs for ad-hoc work: tasks in the order they were
   logged, no end. Finished ones are folded away; the **✓ N done** button in the quest header
   shows or hides them. Cards line up with the other quests either way.
+- **Quest status**: pick one from the quest's menu (**Set quest status…**) and every task in the quest
+  is treated as that status on every view, in progress and in the banner. The tasks' own statuses stay
+  in their notes and come back when you choose **None**. While it's set, those tasks can't change
+  status on their own (you get a notice). A chip next to the quest name shows it; inherited status
+  chips get a dashed outline.
 - Renaming a quest's note **or** its folder renames the other; colour, order and branches follow.
 - A new quest starts with a random colour that no other quest on the board uses yet; change it
   in the dialog or later from the quest's menu.
@@ -61,7 +69,8 @@ Group-by status is a normal select property. Five names get special treatment:
 
 **Backlog** holds tasks that are waiting for a sprint. They keep their own column on the Board (every
 board gets it once, as the first column) but never show in the Sprint view, even when they're due or
-logged inside the sprint. Change the status to pull one into the sprint.
+logged inside the sprint. Change the status to pull one into the sprint. New tasks start as Backlog
+when the board has it (else the first status); pick another in **Board settings → New tasks start as**.
 
 **Parked** is for work you paused on purpose, as opposed to work you dropped. A parked task stays
 open and still counts toward progress, but it is never marked overdue: it shows dashed amber with a
@@ -165,6 +174,10 @@ NoteBoard uses its default:
 | `--nk-modal-bg` | card modal background | theme modal background |
 
 Quest, status and option colours are always your own picks and never come from the theme.
+
+"Add" buttons (New quest, add-task cards, ＋ New, Add task) use a pastel ＋ on a brighter box. Set
+`--nk-add` (and optionally `--nk-add-box`, `--nk-add-box-hover`, `--nk-add-line`) in a snippet to
+recolour them.
 
 ## Companion plugin
 

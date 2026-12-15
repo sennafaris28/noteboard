@@ -56,8 +56,11 @@ import { renderJourney } from "./journey";
 import { renderSprint } from "./sprint";
 import { isTouch, onHold, onLongPress } from "./touch";
 import {
+  applyQuestStatus,
   ensureBacklogStatus,
   ensureParkedStatus,
+  newTaskStatus,
+  questStatusOf,
   isBacklog,
   isAbandoned,
   isArchived,
@@ -111,6 +114,8 @@ export class KanbanView extends TextFileView {
   private goalLoads = new Set<string>();
   /** Names of radiant quests, refreshed every render. */
   private radiantQuests = new Set<string>();
+  /** Tasks whose status comes from their quest (path → quest), refreshed every render. */
+  private inheritedPaths = new Map<string, string>();
   /** Sprint view: sprints away from the current one (not saved). */
   private sprintOffset = 0;
 
@@ -320,6 +325,8 @@ export class KanbanView extends TextFileView {
       if (this.pendingDue.has(card.path)) card.props[TASK_DUE] = this.pendingDue.get(card.path) ?? "";
     }
     const quests = this.syncQuests();
+    applyQuestStatus(this.config, cards, quests);
+    this.inheritedPaths = new Map(cards.filter((c) => c.inherited).map((c) => [c.path, c.inherited!.quest]));
     this.radiantQuests = new Set(quests.filter((q) => q.radiant).map((q) => q.name));
 
     this.renderToolbar(root);
@@ -422,6 +429,17 @@ export class KanbanView extends TextFileView {
     });
   }
 
+  /**
+   * A task whose quest has a status of its own can't change status by itself:
+   * say so (and where to change it) and return true.
+   */
+  private statusLocked(path: string): boolean {
+    const quest = this.inheritedPaths.get(path);
+    if (!quest) return false;
+    new Notice(`This task follows the status of quest "${quest}". Change it from the quest's menu, or clear the quest's status first.`);
+    return true;
+  }
+
   /** The board's own Parked option name (e.g. "On hold"), or "Parked". */
   private parkedName(): string {
     const def = getProperty(this.config, this.config.groupBy);
@@ -430,6 +448,7 @@ export class KanbanView extends TextFileView {
 
   /** Change a task's status from the sprint view (repaints at once, then writes). */
   private async setTaskStatus(card: Card, status: string): Promise<void> {
+    if (this.statusLocked(card.path)) return;
     return this.track("Change status", async (tx) => {
       this.pendingGroup.set(card.path, status || UNCATEGORIZED);
       this.render();
@@ -474,6 +493,7 @@ export class KanbanView extends TextFileView {
       questColor: (name) => this.config.questColumns?.find((c) => c.id === name)?.color,
       statusColor: (c) => statusDef?.options?.find((o) => o.name === statusOf(c))?.color,
       statusText: statusOf,
+      statusColorOf: (name) => statusDef?.options?.find((o) => o.name === name)?.color,
       isDone: (c) => isDone(this.config, c),
       isAbandoned: (c) => isAbandoned(this.config, c),
       isParked: (c) => isParked(this.config, c),
@@ -599,7 +619,7 @@ export class KanbanView extends TextFileView {
   /** Create a task from the timeline and open it, ready to type the title. */
   private async addTimelineTask(key: string, date: string | null): Promise<void> {
     return this.track("New task", async (tx) => {
-      const first = getProperty(this.config, this.config.groupBy)?.options?.[0]?.name;
+      const first = newTaskStatus(this.config) || undefined;
       const file = await createCard(
         this.app,
         this.config,
@@ -950,10 +970,17 @@ export class KanbanView extends TextFileView {
       const sdef = getProperty(this.config, this.config.groupBy);
       const sv = card.props[this.config.groupBy];
       if (sdef && sv !== undefined && sv !== null && sv !== "") this.renderCardProp(propsWrap, sdef, sv);
+      if (card.inherited) propsWrap.lastElementChild?.setAttr("title", `From the quest's status (own: ${card.inherited.own || "none"})`);
     } else if (card.quest) {
       const q = propsWrap.createSpan({ cls: "nk-card-quest" });
       setIcon(q.createSpan({ cls: "nk-prop-icon" }), "flag");
       q.createSpan({ text: card.quest });
+      if (card.inherited) {
+        // In this column because of the quest's status, not the task's own.
+        q.addClass("is-inherited");
+        setIcon(q.createSpan({ cls: "nk-prop-icon" }), "link");
+        q.setAttr("title", `Status follows the quest (own: ${card.inherited.own || "none"})`);
+      }
     }
     for (const name of this.config.cardProps) {
       if (this.isQuestMode() && name === this.config.groupBy) continue;
@@ -1261,6 +1288,10 @@ export class KanbanView extends TextFileView {
         await this.moveQuestCard(file, fromCol, toCol, index, tx);
         return;
       }
+      if (fromCol !== toCol && this.statusLocked(path)) {
+        this.render(); // put the card back where it was
+        return;
+      }
 
       // Remove from every column order (defensive), then insert into target.
       for (const key of Object.keys(this.config.cardOrder)) {
@@ -1339,8 +1370,8 @@ export class KanbanView extends TextFileView {
       const quest = this.isQuestMode();
       let file: TFile;
       if (quest) {
-        // New task lands in the quest's folder, starting at the first status.
-        const first = getProperty(this.config, this.config.groupBy)?.options?.[0]?.name;
+        // New task lands in the quest's folder, starting at Backlog (or the board's pick).
+        const first = newTaskStatus(this.config) || undefined;
         file = await createCard(
           this.app,
           this.config,
@@ -1449,6 +1480,16 @@ export class KanbanView extends TextFileView {
         i.setTitle("Set target date…").setIcon("flag").onClick(() => void this.setQuestDate(name, QUEST_TARGET))
       );
     }
+    const qStatus = questStatusOf(this.config, this.findQuest(name));
+    menu.addItem((i) =>
+      i
+        .setTitle(qStatus ? `Quest status: ${qStatus}…` : "Set quest status…")
+        .setIcon("circle-dot")
+        .onClick((e) => {
+          const pos = e instanceof MouseEvent ? { x: e.clientX, y: e.clientY } : { x: 0, y: 0 };
+          this.questStatusMenu(name, qStatus).showAtPosition(pos);
+        })
+    );
     menu.addItem((i) =>
       i
         .setTitle(radiant ? "Make definite (has an end)" : "Make radiant (endless)")
@@ -1518,6 +1559,42 @@ export class KanbanView extends TextFileView {
       const note = await ensureQuestNote(this.app, q, tx);
       await tx.frontmatter(note);
       await writeProp(this.app, note, QUEST_TYPE, radiant ? "radiant" : "");
+    });
+  }
+
+  /**
+   * Pick a status for the whole quest: every task in it is treated as that
+   * status until it's cleared (the tasks' own statuses are kept).
+   */
+  private questStatusMenu(name: string, current: string): Menu {
+    const menu = new Menu();
+    const def = getProperty(this.config, this.config.groupBy);
+    for (const o of def?.options ?? []) {
+      menu.addItem((i) =>
+        i
+          .setTitle(o.name)
+          .setChecked(o.name === current)
+          .onClick(() => void this.setQuestStatus(name, o.name))
+      );
+    }
+    menu.addSeparator();
+    menu.addItem((i) =>
+      i
+        .setTitle("None — tasks use their own")
+        .setIcon("x")
+        .setChecked(!current)
+        .onClick(() => void this.setQuestStatus(name, ""))
+    );
+    return menu;
+  }
+
+  private async setQuestStatus(name: string, status: string): Promise<void> {
+    const q = this.findQuest(name);
+    if (!q) return;
+    await this.track(status ? "Set quest status" : "Clear quest status", async (tx) => {
+      const note = await ensureQuestNote(this.app, q, tx);
+      await tx.frontmatter(note);
+      await writeProp(this.app, note, this.config.groupBy, status);
     });
   }
 
@@ -1671,7 +1748,8 @@ export class KanbanView extends TextFileView {
     }
 
     // Park (paused on purpose) / Resume — separate from dropping a task.
-    if (!isDone(this.config, card) && !isAbandoned(this.config, card) && !isArchived(this.config, card)) {
+    const locked = this.inheritedPaths.has(card.path);
+    if (!locked && !isDone(this.config, card) && !isAbandoned(this.config, card) && !isArchived(this.config, card)) {
       const parked = isParked(this.config, card);
       const target = parked ? resumeStatus(this.config) : this.parkedName();
       if (target || !parked) {
@@ -1690,7 +1768,8 @@ export class KanbanView extends TextFileView {
     const ids = quest
       ? [...(this.config.questColumns ?? []).map((c) => c.id), INBOX]
       : this.config.columns.map((c) => c.id);
-    const targets = ids.filter((id) => id !== current);
+    // Status moves are off while the quest decides the status.
+    const targets = quest || !locked ? ids.filter((id) => id !== current) : [];
     if (targets.length) {
       menu.addSeparator();
       for (const t of targets) {

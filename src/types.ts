@@ -89,9 +89,32 @@ export interface BoardConfig {
   parkedSeeded?: boolean;
   /** Set once the Backlog status has been offered, so deleting it sticks. */
   backlogSeeded?: boolean;
+  /** Status new tasks start with. Missing = Backlog if the board has it, else the first option. */
+  newTaskStatus?: string;
+  /** Journey elements switched off in board settings. */
+  journeyHidden?: JourneyPart[];
 }
 
 export type GroupMode = "quest" | "status";
+/** Journey elements that can be switched off, in settings order. */
+export const JOURNEY_PARTS = [
+  ["line", "Quest line"],
+  ["branches", "Branch markers"],
+  ["flag", "Finish flag"],
+  ["progress", "Progress bar"],
+  ["counts", "Counts"],
+  ["radiantTag", "∞ radiant tag"],
+  ["archived", "Archived count"],
+  ["goal", "Goal"],
+  ["icons", "Card icons"],
+  ["status", "Card status"],
+  ["dates", "Card dates"],
+  ["addCard", "Add-task card"],
+  ["newQuest", "New quest button"],
+  ["scrollbar", "Lane scrollbar"],
+] as const;
+export type JourneyPart = (typeof JOURNEY_PARTS)[number][0];
+
 export type ViewMode = "board" | "journey" | "timeline" | "sprint";
 export const VIEW_MODES: [ViewMode, string][] = [
   ["board", "Board"],
@@ -114,6 +137,9 @@ export interface Card {
   props: Record<string, unknown>; // frontmatter
   /** Quest folder this task lives in, or null for the "No quest" inbox. */
   quest: string | null;
+  /** Set when the quest has a status of its own: the task shows that status
+   *  instead of its own (`own`, kept untouched in the note). */
+  inherited?: { quest: string; own: string };
 }
 
 /** A quest: a folder under `Quests/` plus its same-named quest note. */

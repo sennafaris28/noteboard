@@ -291,7 +291,15 @@ export default class NoteBoardPlugin extends Plugin {
   }
 
   private openQuickAdd(): void {
-    const boards = this.boards.entries();
+    // Prefer an open board's live config: the index can lag a just-saved change.
+    const live = new Map(
+      this.app.workspace
+        .getLeavesOfType(KANBAN_VIEW_TYPE)
+        .map((l) => l.view as KanbanView)
+        .filter((v) => v.file)
+        .map((v) => [v.file!.path, v.config] as const)
+    );
+    const boards = this.boards.entries().map((b) => ({ path: b.path, config: live.get(b.path) ?? b.config }));
     if (!boards.length) {
       new Notice("No NoteBoard boards in this vault yet — create one first.");
       return;

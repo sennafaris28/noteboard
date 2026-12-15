@@ -1,4 +1,4 @@
-import { BoardConfig, Card } from "./types";
+import { BoardConfig, Card, Quest } from "./types";
 
 /** Status values that mean the task was finished. */
 const DONE_RE = /^(done|complete|completed)$/i;
@@ -124,4 +124,47 @@ export function isClosedStatus(status: string): boolean {
 
 export function isArchivedStatus(status: string): boolean {
   return ARCHIVED_RE.test(status);
+}
+
+/** Status options of the board's group-by property, in order. */
+function statusOptions(config: BoardConfig): string[] {
+  const def = config.properties.find((p) => p.name === config.groupBy);
+  return (def?.options ?? []).map((o) => o.name);
+}
+
+/**
+ * The status a new task starts with: the board's chosen one, else Backlog
+ * (if the board has it), else the first option. "" if there are none.
+ */
+export function newTaskStatus(config: BoardConfig): string {
+  const opts = statusOptions(config);
+  if (config.newTaskStatus && opts.includes(config.newTaskStatus)) return config.newTaskStatus;
+  return opts.find((o) => BACKLOG_RE.test(o)) ?? opts[0] ?? "";
+}
+
+/** A quest's own status (its note's group-by property), or "". */
+export function questStatusOf(config: BoardConfig, quest: Quest | undefined | null): string {
+  const v = quest?.props[config.groupBy];
+  if (v === undefined || v === null) return "";
+  return String(Array.isArray(v) ? v[0] ?? "" : v).trim();
+}
+
+/**
+ * Quests with a status of their own pass it down: each of their tasks is
+ * treated as that status (in memory only — the task notes keep their own,
+ * which comes back when the quest's status is cleared).
+ */
+export function applyQuestStatus(config: BoardConfig, cards: Card[], quests: Quest[]): void {
+  const byName = new Map<string, string>();
+  for (const q of quests) {
+    const s = questStatusOf(config, q);
+    if (s) byName.set(q.name, s);
+  }
+  if (!byName.size) return;
+  for (const c of cards) {
+    const s = c.quest ? byName.get(c.quest) : undefined;
+    if (!s) continue;
+    c.inherited = { quest: c.quest!, own: statusOf(config, c) };
+    c.props[config.groupBy] = s;
+  }
 }

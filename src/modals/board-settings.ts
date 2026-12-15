@@ -7,12 +7,15 @@ import {
   PropertyDef,
   PropertyType,
   VIEW_MODES,
+  JOURNEY_PARTS,
+  JourneyPart,
 } from "../types";
 import { COLOR_KEYS, NOTION_COLORS, applyColor } from "../colors";
 import { promptText } from "./prompt";
 import { NewGroupModal } from "./color-picker";
 import { dateField } from "../dateinput";
 import { SPRINT_DAYS_DEFAULT } from "../sprint";
+import { newTaskStatus } from "../status";
 
 const TYPES: { value: PropertyType; label: string }[] = [
   { value: "text", label: "Text" },
@@ -70,6 +73,24 @@ export class BoardSettingsModal extends NkModal {
         });
       });
 
+    // --- New task status ---
+    const statusOpts = (this.config.properties.find((p) => p.name === this.config.groupBy)?.options ?? []).map((o) => o.name);
+    if (statusOpts.length) {
+      new Setting(contentEl)
+        .setName("New tasks start as")
+        .setDesc("Status for tasks added from Journey, Timeline, quest columns and Quick add. Auto = Backlog if the board has it, else the first status.")
+        .addDropdown((d) => {
+          d.addOption("", `Auto (${newTaskStatus({ ...this.config, newTaskStatus: undefined })})`);
+          for (const o of statusOpts) d.addOption(o, o);
+          d.setValue(this.config.newTaskStatus && statusOpts.includes(this.config.newTaskStatus) ? this.config.newTaskStatus : "")
+            .onChange((v) => {
+              if (v) this.config.newTaskStatus = v;
+              else delete this.config.newTaskStatus;
+              this.onChange();
+            });
+        });
+    }
+
     // --- Behavior ---
     new Setting(contentEl)
       .setName("Open new cards as note")
@@ -117,6 +138,27 @@ export class BoardSettingsModal extends NkModal {
           this.onChange();
         })
       );
+    }
+
+    // --- Journey elements ---
+    contentEl.createEl("h4", { text: "Journey" });
+    contentEl.createDiv({
+      cls: "setting-item-description nk-settings-note",
+      text: "Pick what the Journey shows. Lit chips are on; click one to hide it.",
+    });
+    const parts = contentEl.createDiv({ cls: "nk-toggle-grid" });
+    for (const [part, label] of JOURNEY_PARTS) {
+      const chip = parts.createDiv({ cls: "nk-toggle-chip", text: label });
+      chip.toggleClass("is-on", !(this.config.journeyHidden ?? []).includes(part));
+      chip.addEventListener("click", () => {
+        const hidden = new Set<JourneyPart>(this.config.journeyHidden ?? []);
+        if (hidden.has(part)) hidden.delete(part);
+        else hidden.add(part);
+        this.config.journeyHidden = JOURNEY_PARTS.map(([p]) => p).filter((p) => hidden.has(p));
+        if (!this.config.journeyHidden.length) delete this.config.journeyHidden;
+        chip.toggleClass("is-on", !hidden.has(part));
+        this.onChange();
+      });
     }
 
     // --- Sprints ---

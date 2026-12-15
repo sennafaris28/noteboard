@@ -1929,3 +1929,67 @@ body { --nk-parked: #d9902f; }
   max-height: calc(100vh - var(--nk-kb-h) - 32px);
   overflow-y: auto;
 }
+
+/* ---- "Add / create" buttons stand out: brighter box, pastel ＋ ----
+   One colour for every create action. Override --nk-add (and --nk-add-box)
+   in a snippet to recolour them. */
+body {
+  --nk-add: #2f9e6e;
+  --nk-add-box: color-mix(in srgb, var(--nk-add) 10%, var(--background-primary));
+  --nk-add-box-hover: color-mix(in srgb, var(--nk-add) 18%, var(--background-primary));
+  --nk-add-line: color-mix(in srgb, var(--nk-add) 45%, transparent);
+}
+.theme-dark {
+  --nk-add: #8fe3bf; /* pastel mint */
+  --nk-add-box: color-mix(in srgb, var(--nk-add) 9%, #30353d);
+  --nk-add-box-hover: color-mix(in srgb, var(--nk-add) 16%, #363c45);
+  --nk-add-line: color-mix(in srgb, var(--nk-add) 40%, transparent);
+}
+
+.nk-jr-newquest,
+.nk-jr-ghost,
+.nk-col-footer,
+.nk-add-column-btn,
+.nk-tl-add {
+  color: var(--text-normal);
+  background: var(--nk-add-box);
+  border: 1px solid var(--nk-add-line);
+  opacity: 1;
+  transition: background 0.12s, border-color 0.12s, transform 0.12s;
+}
+.nk-jr-ghost { border-style: dashed; }
+.nk-jr-newquest:hover,
+.nk-jr-ghost:hover,
+.nk-col-footer:hover,
+.nk-add-column-btn:hover,
+.nk-tl-add:hover {
+  color: var(--text-normal);
+  background: var(--nk-add-box-hover);
+  border-color: var(--nk-add);
+}
+.nk-jr-newquest:hover { transform: translateY(-1px); }
+
+/* The ＋ itself: pastel, a touch bolder */
+.nk-jr-newquest .nk-footer-icon,
+.nk-jr-ghost .nk-footer-icon,
+.nk-col-footer .nk-footer-icon,
+.nk-add-column-btn .nk-footer-icon,
+.nk-tl-add .nk-footer-icon,
+.nk-add-prop .nk-footer-icon { color: var(--nk-add); }
+.nk-footer-icon svg { stroke-width: 2.6px; }
+
+/* ＋ stop on the quest line and the column header's ＋ */
+.nk-jr-node.is-add { color: var(--nk-add); border-color: var(--nk-add-line); background: var(--nk-add-box); }
+.nk-jr-node.is-add:hover { color: var(--nk-add); border-color: var(--nk-add); background: var(--nk-add-box-hover); }
+.nk-col-actions .nk-icon-btn[aria-label="New card"] { color: var(--nk-add); }
+
+/* Journey settings: lane scrollbar switched off (lanes still scroll with
+   shift+wheel / trackpad) */
+.nk-jr-noscrollbar .nk-jr-lanewrap { scrollbar-width: none; padding-bottom: 0; }
+/* Collapsed quest: header only */
+.nk-jr-block.is-collapsed { margin-bottom: 10px; }
+
+/* Quest status: chip beside the quest name; tasks that follow it */
+.nk-jr-qstatus { font-size: 11px; cursor: default; }
+.nk-jr-card .nk-chip.is-inherited { outline: 1px dashed currentColor; outline-offset: 1px; }
+.nk-card-quest.is-inherited { color: var(--text-accent); }

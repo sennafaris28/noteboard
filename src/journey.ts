@@ -1,8 +1,9 @@
 import { setIcon } from "obsidian";
-import { BoardConfig, Card, INBOX, Quest, TASK_DUE } from "./types";
+import { BoardConfig, Card, INBOX, JourneyPart, Quest, TASK_DUE } from "./types";
 import { applyColor } from "./colors";
 import { dayNum, parseDate, shortDate, today } from "./dates";
 import { randomIconFor } from "./modals/emoji-picker";
+import { questStatusOf } from "./status";
 import { onHold, onLongPress } from "./touch";
 
 type Pos = { x: number; y: number };
@@ -23,6 +24,8 @@ export interface JourneyCtx {
   questColor(name: string): string | undefined;
   statusColor(card: Card): string | undefined;
   statusText(card: Card): string;
+  /** Colour of a status option by name. */
+  statusColorOf(status: string): string | undefined;
   isDone(card: Card): boolean;
   /** Dropped tasks: closed like Done, but shown with a red ✕. */
   isAbandoned(card: Card): boolean;
@@ -73,7 +76,15 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
   const step = cardW + GAP;
   const now = today();
 
+  // Elements switched off in board settings.
+  const off = new Set(ctx.config.journeyHidden ?? []);
+  const on = (part: JourneyPart) => !off.has(part);
+  const lineOn = on("line");
+  /** Top of the first card: under the line, or right at the top without it. */
+  const top0 = lineOn ? LINE_Y + STEM : 4;
+
   const scroll = root.createDiv({ cls: "nk-jr" });
+  scroll.toggleClass("nk-jr-noscrollbar", !on("scrollbar"));
   const inner = scroll.createDiv({ cls: "nk-jr-inner" });
 
   const rows: { key: string; quest: Quest | null }[] = ctx.quests.map((q) => ({ key: q.name, quest: q }));
@@ -109,6 +120,7 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
 
   for (const row of sequence) {
     if (row === "new-quest") {
+      if (!on("newQuest")) continue;
       const nq = inner.createDiv({ cls: "nk-jr-newquest" });
       setIcon(nq.createSpan({ cls: "nk-footer-icon" }), "plus");
       nq.createSpan({ text: " New quest" });
@@ -148,11 +160,18 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
     }
     const pill = head.createSpan({ cls: "nk-col-pill nk-jr-qname", text: row.quest ? row.key : "No quest" });
     applyColor(pill, color ?? "default");
+    // A quest status overrides every task's own status.
+    const qStatus = row.quest ? questStatusOf(ctx.config, row.quest) : "";
+    if (qStatus) {
+      const qs = head.createSpan({ cls: "nk-chip nk-jr-qstatus", text: qStatus });
+      applyColor(qs, ctx.statusColorOf(qStatus) ?? "default");
+      qs.setAttr("title", "Quest status — every task in this quest follows it");
+    }
     const radiant = !!row.quest?.radiant;
     if (radiant) {
       // Endless quest: no % — just what's open and what's been handled.
-      head.createSpan({ cls: "nk-jr-radiant", text: "∞ radiant" });
-      head.createSpan({
+      if (on("radiantTag")) head.createSpan({ cls: "nk-jr-radiant", text: "∞ radiant" });
+      if (on("counts")) head.createSpan({
         cls: "nk-jr-qmeta",
         text: `${tasks.length - doneN - abN - parkN} open` + (parkN ? ` · ${parkN} parked` : ""),
       });
@@ -173,12 +192,14 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
         });
       }
     } else {
-      const mini = head.createDiv({ cls: "nk-tl-mini" });
-      mini.createDiv({ cls: "nk-tl-mini-fill" }).style.width = `${pct}%`;
-      head.createSpan({ cls: "nk-jr-qmeta", text: `${doneN}/${counted} · ${pct}%${abText}` });
+      if (on("progress")) {
+        const mini = head.createDiv({ cls: "nk-tl-mini" });
+        mini.createDiv({ cls: "nk-tl-mini-fill" }).style.width = `${pct}%`;
+      }
+      if (on("counts")) head.createSpan({ cls: "nk-jr-qmeta", text: `${doneN}/${counted} · ${pct}%${abText}` });
     }
     const archivedN = ctx.archivedCount(row.key);
-    if (archivedN) {
+    if (archivedN && on("archived")) {
       head.createSpan({
         cls: "nk-jr-archived",
         text: `🗄 ${archivedN}`,
@@ -197,14 +218,17 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
       });
       onLongPress(head, (p) => ctx.questMenu(p, row.key));
     }
-    if (goal) {
+    // Collapsed: just the header — no goal, lane or scrollbar.
+    if (isCollapsed) continue;
+
+    if (goal && on("goal")) {
       const g = block.createDiv({ cls: "nk-jr-goal" });
       g.createSpan({ cls: "nk-jr-goal-label", text: "🎯 Goal " });
       g.createSpan({ text: goal });
     }
 
     if (radiant) {
-      radiantLane(block, row.key, tasks, isCollapsed);
+      radiantLane(block, row.key, tasks);
       continue;
     }
 
@@ -212,19 +236,21 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
     const { wrap, lane } = laneHost(block, row.key, "nk-jr-lane");
     const leftOf = (i: number) => FIRST_X + i * step;
     const centerOf = (i: number) => leftOf(i) + cardW / 2;
-    const cardTop = (k: number) => LINE_Y + STEM + k * (CARD_H + STACK_GAP);
+    const cardTop = (k: number) => top0 + k * (CARD_H + STACK_GAP);
     const addX = centerOf(steps.length);
     const flagX = addX + cardW / 2 + 36;
     const width = (row.quest ? flagX : addX + cardW / 2) + 40;
     const deepest = Math.max(1, ...steps.map((s) => s.length));
-    const height = isCollapsed ? LINE_Y + 24 : cardTop(deepest) - STACK_GAP + 18;
+    const height = cardTop(deepest) - STACK_GAP + 18;
     lane.style.width = `${width}px`;
     lane.style.height = `${height}px`;
 
-    const line = lane.createDiv({ cls: "nk-jr-line" });
-    line.style.left = `${START_X}px`;
-    line.style.width = `${(row.quest ? flagX : addX) - START_X}px`;
-    line.style.top = `${LINE_Y}px`;
+    if (lineOn) {
+      const line = lane.createDiv({ cls: "nk-jr-line" });
+      line.style.left = `${START_X}px`;
+      line.style.width = `${(row.quest && on("flag") ? flagX : addX) - START_X}px`;
+      line.style.top = `${LINE_Y}px`;
+    }
     // A step is finished once every task in it is Done or Abandoned.
     const closed = (c: Card) => ctx.isDone(c) || ctx.isAbandoned(c);
     const stepDone = (s: Card[]) => s.every(closed);
@@ -232,17 +258,19 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
     steps.forEach((s, i) => {
       if (stepDone(s)) lastDone = i;
     });
-    if (lastDone >= 0) {
+    if (lastDone >= 0 && lineOn) {
       const walked = lane.createDiv({ cls: "nk-jr-walked" });
       if (color && color !== "default") applyColor(walked, color);
       walked.style.left = `${START_X}px`;
       walked.style.width = `${centerOf(lastDone) - START_X}px`;
       walked.style.top = `${LINE_Y}px`;
     }
-    const startDot = lane.createDiv({ cls: "nk-jr-start" });
-    if (color && color !== "default") applyColor(startDot, color);
-    startDot.style.left = `${START_X}px`;
-    startDot.style.top = `${LINE_Y}px`;
+    if (lineOn) {
+      const startDot = lane.createDiv({ cls: "nk-jr-start" });
+      if (color && color !== "default") applyColor(startDot, color);
+      startDot.style.left = `${START_X}px`;
+      startDot.style.top = `${LINE_Y}px`;
+    }
 
     /** Card boxes per step, for drop targeting. */
     const stepBoxes: { paths: string[]; left: number; right: number }[] = [];
@@ -259,39 +287,42 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
       });
       // ⏸ when the step's open work is all parked.
       const allParked = !allClosed && s.every((c) => closed(c) || ctx.isParked(c));
-      const node = lane.createDiv({
-        cls: "nk-jr-node",
-        text: allAbandoned ? "✕" : allDone ? "✓" : allParked ? "⏸" : String(i + 1),
-      });
-      node.toggleClass("is-parked", allParked);
-      const sc = ctx.statusColor(s[0]);
-      if (sc) applyColor(node, sc);
-      node.toggleClass("is-done", allDone);
-      node.toggleClass("is-abandoned", allAbandoned);
-      node.toggleClass("is-overdue", anyOverdue);
-      node.toggleClass("is-branch", s.length > 1);
-      node.style.left = `${cx}px`;
-      node.style.top = `${LINE_Y}px`;
-      node.setAttr(
-        "title",
-        s.map((c) => `${c.title} · ${ctx.statusText(c) || "No status"}`).join("\n")
-      );
-      node.addEventListener("click", () => ctx.openCard(s[0]));
-      if (s.length > 1) {
-        const badge = lane.createDiv({ cls: "nk-jr-branch", text: `⑂ ${s.length}` });
-        badge.style.left = `${cx + 16}px`;
-        badge.style.top = `${LINE_Y}px`;
+      if (lineOn) {
+        const node = lane.createDiv({
+          cls: "nk-jr-node",
+          text: allAbandoned ? "✕" : allDone ? "✓" : allParked ? "⏸" : String(i + 1),
+        });
+        node.toggleClass("is-parked", allParked);
+        const sc = ctx.statusColor(s[0]);
+        if (sc) applyColor(node, sc);
+        node.toggleClass("is-done", allDone);
+        node.toggleClass("is-abandoned", allAbandoned);
+        node.toggleClass("is-overdue", anyOverdue);
+        node.toggleClass("is-branch", s.length > 1);
+        node.style.left = `${cx}px`;
+        node.style.top = `${LINE_Y}px`;
+        node.setAttr(
+          "title",
+          s.map((c) => `${c.title} · ${ctx.statusText(c) || "No status"}`).join("\n")
+        );
+        node.addEventListener("click", () => ctx.openCard(s[0]));
+        if (s.length > 1 && on("branches")) {
+          const badge = lane.createDiv({ cls: "nk-jr-branch", text: `⑂ ${s.length}` });
+          badge.style.left = `${cx + 16}px`;
+          badge.style.top = `${LINE_Y}px`;
+        }
       }
       stepBoxes.push({ paths: s.map((c) => c.path), left: leftOf(i), right: leftOf(i) + cardW });
-      if (isCollapsed) return;
 
-      const stem = lane.createDiv({ cls: "nk-jr-stem" });
-      stem.style.left = `${cx}px`;
-      stem.style.top = `${LINE_Y}px`;
-      stem.style.height = `${STEM}px`;
+      if (lineOn) {
+        const stem = lane.createDiv({ cls: "nk-jr-stem" });
+        stem.style.left = `${cx}px`;
+        stem.style.top = `${LINE_Y}px`;
+        stem.style.height = `${STEM}px`;
+      }
 
       // Branch rail: a fork down the left of a stacked step, one tick per card.
-      if (s.length > 1) {
+      if (s.length > 1 && lineOn && on("branches")) {
         const railX = leftOf(i) - RAIL;
         const rail = lane.createDiv({ cls: "nk-jr-rail" });
         rail.style.left = `${railX}px`;
@@ -309,13 +340,15 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
     });
 
     // ＋ stop: add the next task.
-    const addNode = lane.createDiv({ cls: "nk-jr-node is-add" });
-    setIcon(addNode, "plus");
-    addNode.style.left = `${addX}px`;
-    addNode.style.top = `${LINE_Y}px`;
-    addNode.setAttr("title", "Add task");
-    addNode.addEventListener("click", () => ctx.addTask(row.key));
-    if (!isCollapsed) {
+    if (lineOn) {
+      const addNode = lane.createDiv({ cls: "nk-jr-node is-add" });
+      setIcon(addNode, "plus");
+      addNode.style.left = `${addX}px`;
+      addNode.style.top = `${LINE_Y}px`;
+      addNode.setAttr("title", "Add task");
+      addNode.addEventListener("click", () => ctx.addTask(row.key));
+    }
+    if (on("addCard")) {
       const ghost = lane.createDiv({ cls: "nk-jr-ghost" });
       ghost.style.left = `${leftOf(steps.length)}px`;
       ghost.style.top = `${cardTop(0)}px`;
@@ -325,7 +358,7 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
       ghost.createSpan({ text: tasks.length ? " Add next task" : " Add the first task" });
       ghost.addEventListener("click", () => ctx.addTask(row.key));
     }
-    if (row.quest) {
+    if (row.quest && lineOn && on("flag")) {
       const flag = lane.createDiv({ cls: "nk-jr-flag", text: "🏁" });
       flag.style.left = `${flagX}px`;
       flag.style.top = `${LINE_Y}px`;
@@ -361,7 +394,7 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
       return el && path && path !== drag?.path ? { el, path } : null;
     };
     lane.addEventListener("dragover", (e) => {
-      if (!drag || isCollapsed) return;
+      if (!drag) return;
       e.preventDefault();
       if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
       clearMarks();
@@ -380,7 +413,7 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
       if (!lane.contains(e.relatedTarget as Node)) clearMarks();
     });
     lane.addEventListener("drop", (e) => {
-      if (!drag || isCollapsed) return;
+      if (!drag) return;
       e.preventDefault();
       const d = drag;
       drag = null;
@@ -398,7 +431,7 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
    * line). Done tasks fold away (the header's "✓ N done" button shows them); the line runs
    * past ＋ into a dashed ∞. Dropping a task from another quest appends it.
    */
-  function radiantLane(block: HTMLElement, key: string, tasks: Card[], isCollapsed: boolean): void {
+  function radiantLane(block: HTMLElement, key: string, tasks: Card[]): void {
     const byLogged = (a: Card, b: Card) => ctx.createdOf(a) - ctx.createdOf(b);
     const isClosed = (c: Card) => ctx.isDone(c) || ctx.isAbandoned(c);
     const open = tasks.filter((c) => !isClosed(c)).sort(byLogged);
@@ -414,25 +447,29 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
     const endX = addX + cardW / 2 + 70;
     const width = endX + 40;
     lane.style.width = `${width}px`;
-    lane.style.height = `${isCollapsed ? LINE_Y + 24 : LINE_Y + STEM + CARD_H + 18}px`;
+    lane.style.height = `${top0 + CARD_H + 18}px`;
 
-    const line = lane.createDiv({ cls: "nk-jr-line" });
-    line.style.left = `${START_X}px`;
-    line.style.width = `${addX - START_X}px`;
-    line.style.top = `${LINE_Y}px`;
-    const tail = lane.createDiv({ cls: "nk-jr-line is-tail" });
-    tail.style.left = `${addX}px`;
-    tail.style.width = `${endX - addX - 16}px`;
-    tail.style.top = `${LINE_Y}px`;
-    const inf = lane.createDiv({ cls: "nk-jr-infinity", text: "∞" });
-    inf.style.left = `${endX}px`;
-    inf.style.top = `${LINE_Y}px`;
-    inf.setAttr("title", "Radiant quest — it never ends");
-    const startDot = lane.createDiv({ cls: "nk-jr-start" });
-    startDot.style.left = `${START_X}px`;
-    startDot.style.top = `${LINE_Y}px`;
+    if (lineOn) {
+      const line = lane.createDiv({ cls: "nk-jr-line" });
+      line.style.left = `${START_X}px`;
+      line.style.width = `${addX - START_X}px`;
+      line.style.top = `${LINE_Y}px`;
+      const tail = lane.createDiv({ cls: "nk-jr-line is-tail" });
+      tail.style.left = `${addX}px`;
+      tail.style.width = `${endX - addX - 16}px`;
+      tail.style.top = `${LINE_Y}px`;
+      const inf = lane.createDiv({ cls: "nk-jr-infinity", text: "∞" });
+      inf.style.left = `${endX}px`;
+      inf.style.top = `${LINE_Y}px`;
+      inf.setAttr("title", "Radiant quest — it never ends");
+      const startDot = lane.createDiv({ cls: "nk-jr-start" });
+      startDot.style.left = `${START_X}px`;
+      startDot.style.top = `${LINE_Y}px`;
+    }
 
     items.forEach((c, i) => {
+      renderCard(lane, c, leftOf(i), top0, key, new Date(ctx.createdOf(c)));
+      if (!lineOn) return;
       const isDone = ctx.isDone(c);
       const isAb = ctx.isAbandoned(c);
       const due = parseDate(c.props[TASK_DUE]);
@@ -448,24 +485,24 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
       dot.style.top = `${LINE_Y}px`;
       dot.setAttr("title", `${c.title} · ${ctx.statusText(c) || "No status"}`);
       dot.addEventListener("click", () => ctx.openCard(c));
-      if (isCollapsed) return;
       const stem = lane.createDiv({ cls: "nk-jr-stem" });
       stem.style.left = `${centerOf(i)}px`;
       stem.style.top = `${LINE_Y}px`;
       stem.style.height = `${STEM}px`;
-      renderCard(lane, c, leftOf(i), LINE_Y + STEM, key, new Date(ctx.createdOf(c)));
     });
 
-    const addNode = lane.createDiv({ cls: "nk-jr-node is-add" });
-    setIcon(addNode, "plus");
-    addNode.style.left = `${addX}px`;
-    addNode.style.top = `${LINE_Y}px`;
-    addNode.setAttr("title", "Log new task");
-    addNode.addEventListener("click", () => ctx.addTask(key));
-    if (!isCollapsed) {
+    if (lineOn) {
+      const addNode = lane.createDiv({ cls: "nk-jr-node is-add" });
+      setIcon(addNode, "plus");
+      addNode.style.left = `${addX}px`;
+      addNode.style.top = `${LINE_Y}px`;
+      addNode.setAttr("title", "Log new task");
+      addNode.addEventListener("click", () => ctx.addTask(key));
+    }
+    if (on("addCard")) {
       const ghost = lane.createDiv({ cls: "nk-jr-ghost" });
       ghost.style.left = `${leftOf(items.length)}px`;
-      ghost.style.top = `${LINE_Y + STEM}px`;
+      ghost.style.top = `${top0}px`;
       ghost.style.width = `${cardW}px`;
       ghost.style.height = `${CARD_H}px`;
       setIcon(ghost.createSpan({ cls: "nk-footer-icon" }), "plus");
@@ -475,7 +512,7 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
 
     // Order is by logged time, so only drops from other quests count (appended).
     lane.addEventListener("dragover", (e) => {
-      if (!drag || drag.fromKey === key || isCollapsed) return;
+      if (!drag || drag.fromKey === key) return;
       e.preventDefault();
       if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
       lane.addClass("is-drop-target");
@@ -485,7 +522,7 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
     });
     lane.addEventListener("drop", (e) => {
       lane.removeClass("is-drop-target");
-      if (!drag || drag.fromKey === key || isCollapsed) return;
+      if (!drag || drag.fromKey === key) return;
       e.preventDefault();
       const d = drag;
       drag = null;
@@ -523,7 +560,7 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
     // Icon in its own column; title and status stack beside it so they align.
     const explicit = typeof c.props.icon === "string" ? c.props.icon.trim() : "";
     const icon = explicit || (ctx.config.randomIcons !== false ? randomIconFor(c.path) : "");
-    if (icon) card.createSpan({ cls: "nk-jr-cicon", text: icon });
+    if (icon && on("icons")) card.createSpan({ cls: "nk-jr-cicon", text: icon });
     const body = card.createDiv({ cls: "nk-jr-cbody" });
     body.createSpan({ cls: "nk-jr-ctitle", text: c.title });
     const menuBtn = card.createDiv({ cls: "nk-card-menu-btn nk-jr-cmenu", attr: { "aria-label": "Card actions" } });
@@ -535,12 +572,16 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
 
     const foot = body.createDiv({ cls: "nk-jr-cfoot" });
     const status = ctx.statusText(c);
-    if (status) {
+    if (status && on("status")) {
       const chip = foot.createSpan({ cls: "nk-chip", text: status });
       applyColor(chip, ctx.statusColor(c) ?? "default");
+      if (c.inherited) {
+        chip.addClass("is-inherited");
+        chip.setAttr("title", `From the quest's status (own: ${c.inherited.own || "none"})`);
+      }
     }
-    if (due) foot.createSpan({ cls: "nk-jr-cdate", text: logged ? `due ${shortDate(due)}` : shortDate(due) });
-    else if (logged) {
+    if (due && on("dates")) foot.createSpan({ cls: "nk-jr-cdate", text: logged ? `due ${shortDate(due)}` : shortDate(due) });
+    else if (logged && on("dates")) {
       foot.createSpan({
         cls: "nk-jr-cdate",
         text: shortDate(logged),
