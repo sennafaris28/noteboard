@@ -26,6 +26,8 @@ export interface JourneyCtx {
   isDone(card: Card): boolean;
   /** Dropped tasks: closed like Done, but shown with a red ✕. */
   isAbandoned(card: Card): boolean;
+  /** Parked tasks: paused on purpose — still open, never overdue. */
+  isParked(card: Card): boolean;
   openCard(card: Card): void;
   cardMenu(pos: Pos, card: Card): void;
   openQuest(name: string): void;
@@ -125,7 +127,8 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
     // Abandoned tasks don't count against progress.
     const counted = tasks.length - abN;
     const pct = counted ? Math.round((doneN / counted) * 100) : 0;
-    const abText = abN ? ` · ✕ ${abN}` : "";
+    const parkN = tasks.filter((c) => ctx.isParked(c)).length;
+    const abText = (abN ? ` · ✕ ${abN}` : "") + (parkN ? ` · ⏸ ${parkN}` : "");
     const isCollapsed = collapsed.has(row.key);
     const color = row.quest ? ctx.questColor(row.key) : undefined;
     const goal = row.quest ? ctx.goalOf(row.key) : "";
@@ -151,7 +154,10 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
       head.createSpan({ cls: "nk-jr-radiant", text: "∞ radiant" });
       head.createSpan({
         cls: "nk-jr-qmeta",
-        text: `${tasks.length - doneN - abN} open · ${doneN} done${abN ? ` · ${abN} abandoned` : ""}`,
+        text:
+          `${tasks.length - doneN - abN - parkN} open · ${doneN} done` +
+          (parkN ? ` · ${parkN} parked` : "") +
+          (abN ? ` · ${abN} abandoned` : ""),
       });
     } else {
       const mini = head.createDiv({ cls: "nk-tl-mini" });
@@ -236,12 +242,15 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
       const allDone = allClosed && !allAbandoned;
       const anyOverdue = s.some((c) => {
         const d = parseDate(c.props[TASK_DUE]);
-        return !!d && !closed(c) && dayNum(d) < dayNum(now);
+        return !!d && !closed(c) && !ctx.isParked(c) && dayNum(d) < dayNum(now);
       });
+      // ⏸ when the step's open work is all parked.
+      const allParked = !allClosed && s.every((c) => closed(c) || ctx.isParked(c));
       const node = lane.createDiv({
         cls: "nk-jr-node",
-        text: allAbandoned ? "✕" : allDone ? "✓" : String(i + 1),
+        text: allAbandoned ? "✕" : allDone ? "✓" : allParked ? "⏸" : String(i + 1),
       });
+      node.toggleClass("is-parked", allParked);
       const sc = ctx.statusColor(s[0]);
       if (sc) applyColor(node, sc);
       node.toggleClass("is-done", allDone);
@@ -436,7 +445,9 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
       if (sc) applyColor(dot, sc);
       dot.toggleClass("is-done", isDone);
       dot.toggleClass("is-abandoned", isAb);
-      dot.toggleClass("is-overdue", !!due && !isDone && !isAb && dayNum(due) < dayNum(now));
+      const isPk = ctx.isParked(c);
+      dot.toggleClass("is-parked", isPk);
+      dot.toggleClass("is-overdue", !!due && !isDone && !isAb && !isPk && dayNum(due) < dayNum(now));
       dot.style.left = `${centerOf(i)}px`;
       dot.style.top = `${LINE_Y}px`;
       dot.setAttr("title", `${c.title} · ${ctx.statusText(c) || "No status"}`);
@@ -501,7 +512,9 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
     const card = lane.createDiv({ cls: "nk-jr-card" });
     card.toggleClass("is-done", done);
     card.toggleClass("is-abandoned", abandoned);
-    card.toggleClass("is-overdue", !!due && !done && !abandoned && dayNum(due) < dayNum(now));
+    const parked = ctx.isParked(c);
+    card.toggleClass("is-parked", parked);
+    card.toggleClass("is-overdue", !!due && !done && !abandoned && !parked && dayNum(due) < dayNum(now));
     card.style.left = `${left}px`;
     card.style.top = `${top}px`;
     card.style.width = `${cardW}px`;

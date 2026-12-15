@@ -27,6 +27,8 @@ export interface TimelineCtx {
   isDone(card: Card): boolean;
   /** Dropped tasks: closed like Done, but shown with a red ✕. */
   isAbandoned(card: Card): boolean;
+  /** Parked tasks: paused on purpose — still open, never overdue. */
+  isParked(card: Card): boolean;
   openCard(card: Card): void;
   openQuest(name: string): void;
   questMenu(pos: Pos, name: string): void;
@@ -263,8 +265,10 @@ export function renderTimeline(root: HTMLElement, ctx: TimelineCtx): TimelineHan
     const done = ctx.isDone(c);
     const abandoned = ctx.isAbandoned(c);
     el.toggleClass("is-done", done);
+    const parked = ctx.isParked(c);
     el.toggleClass("is-abandoned", abandoned);
-    el.toggleClass("is-overdue", !!d && !done && !abandoned && dayNum(d) < dayNum(now));
+    el.toggleClass("is-parked", parked);
+    el.toggleClass("is-overdue", !!d && !done && !abandoned && !parked && dayNum(d) < dayNum(now));
   };
 
   /** Right-click / long-press → the card menu. */
@@ -368,6 +372,8 @@ export function renderTimeline(root: HTMLElement, ctx: TimelineCtx): TimelineHan
       ? [`∞ ${info.tasks.length - info.doneN - info.abandonedN} open · ${info.doneN} done`]
       : [`${info.doneN}/${info.tasks.length - info.abandonedN}`];
     if (info.abandonedN) bits.push(`✕ ${info.abandonedN}`);
+    const parkedN = info.tasks.filter((c) => ctx.isParked(c)).length;
+    if (parkedN) bits.push(`⏸ ${parkedN}`);
     if (info.quest && !radiant) {
       bits.push(
         info.qs || info.qt
@@ -486,7 +492,7 @@ export function renderTimeline(root: HTMLElement, ctx: TimelineCtx): TimelineHan
         bubble.setAttr("title", `${g.map((p) => p.c.title).join("\n")}\n\nClick to expand`);
         bubble.addEventListener("click", () => ctx.toggleRow(info.key));
         const late = (p: (typeof g)[number]) =>
-          !ctx.isDone(p.c) && !ctx.isAbandoned(p.c) && dayNum(p.d) < dayNum(now);
+          !ctx.isDone(p.c) && !ctx.isAbandoned(p.c) && !ctx.isParked(p.c) && dayNum(p.d) < dayNum(now);
         if (g.some(late)) bubble.addClass("is-overdue");
         return;
       }

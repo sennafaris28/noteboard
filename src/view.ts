@@ -30,6 +30,7 @@ import {
   TimelineZoom,
   UNCATEGORIZED,
   ViewMode,
+  VIEW_MODES,
 } from "./types";
 import {
   cardGroup,
@@ -54,7 +55,16 @@ import { confirmDialog, promptDate, promptText } from "./modals/prompt";
 import { renderJourney } from "./journey";
 import { renderSprint } from "./sprint";
 import { isTouch, onHold, onLongPress } from "./touch";
-import { isAbandoned, isArchived, isDone } from "./status";
+import {
+  ensureParkedStatus,
+  isAbandoned,
+  isArchived,
+  isDone,
+  isParked,
+  isParkedStatus,
+  PARKED_STATUS,
+  resumeStatus,
+} from "./status";
 import {
   createQuest,
   deleteQuest,
@@ -181,6 +191,8 @@ export class KanbanView extends TextFileView {
 
   setViewData(data: string, _clear: boolean): void {
     this.config = parseBoard(data);
+    // One-time: give the board a Parked status (separate from Dropped).
+    if (ensureParkedStatus(this.config)) this.requestSave();
     this.render();
   }
 
@@ -308,11 +320,12 @@ export class KanbanView extends TextFileView {
 
     this.renderToolbar(root);
 
-    if (this.config.viewMode === "sprint") {
+    const shown = this.shownView();
+    if (shown === "sprint") {
       this.renderSprintView(root, cards);
-    } else if (this.config.viewMode === "timeline") {
+    } else if (shown === "timeline") {
       this.renderTimelineView(root, cards, quests);
-    } else if (this.config.viewMode === "journey") {
+    } else if (shown === "journey") {
       this.renderJourneyView(root, cards, quests);
     } else {
       const board = root.createDiv({ cls: "nk-board" });
@@ -404,6 +417,12 @@ export class KanbanView extends TextFileView {
     });
   }
 
+  /** The board's own Parked option name (e.g. "On hold"), or "Parked". */
+  private parkedName(): string {
+    const def = getProperty(this.config, this.config.groupBy);
+    return def?.options?.find((o) => isParkedStatus(o.name))?.name ?? PARKED_STATUS;
+  }
+
   /** Change a task's status from the sprint view (repaints at once, then writes). */
   private async setTaskStatus(card: Card, status: string): Promise<void> {
     return this.track("Change status", async (tx) => {
@@ -452,6 +471,7 @@ export class KanbanView extends TextFileView {
       statusText: statusOf,
       isDone: (c) => isDone(this.config, c),
       isAbandoned: (c) => isAbandoned(this.config, c),
+      isParked: (c) => isParked(this.config, c),
       openCard: (c) => new CardModal(this.app, this.config, c.file, () => this.commit()).open(),
       cardMenu: (pos, c) => this.buildCardMenu(c, true).showAtPosition(pos),
       openQuest: (name) => void this.openQuestNote(name),
@@ -548,6 +568,7 @@ export class KanbanView extends TextFileView {
       statusText: statusOf,
       isDone: (c) => isDone(this.config, c),
       isAbandoned: (c) => isAbandoned(this.config, c),
+      isParked: (c) => isParked(this.config, c),
       openCard: (c) => new CardModal(this.app, this.config, c.file, () => this.commit()).open(),
       openQuest: (name) => void this.openQuestNote(name),
       questMenu: (pos, name) => this.buildQuestMenu(name, false).showAtPosition(pos),
@@ -663,17 +684,16 @@ export class KanbanView extends TextFileView {
     const bar = root.createDiv({ cls: "nk-toolbar" });
     bar.createDiv({ cls: "nk-title", text: this.getDisplayText() });
 
-    const view: ViewMode = this.config.viewMode ?? "board";
-    this.segmented<ViewMode>(
-      bar,
-      [["board", "Board"], ["journey", "Journey"], ["timeline", "Timeline"], ["sprint", "Sprint"]],
-      view,
-      (v) => {
+    const view: ViewMode = this.shownView();
+    const visible = this.visibleViews();
+    // One view left = no switcher; archived views come back from Board settings.
+    if (visible.length > 1) {
+      this.segmented<ViewMode>(bar, VIEW_MODES.filter(([v]) => visible.includes(v)), view, (v) => {
         this.config.viewMode = v;
         this.tlScroll = null; // land on "today" when entering the timeline
         this.commit();
-      }
-    );
+      });
+    }
     if (view === "board") {
       const mode: GroupMode = this.config.groupMode ?? "quest";
       this.segmented<GroupMode>(bar, [["quest", "Quests"], ["status", "Status"]], mode, (v) => {
@@ -742,6 +762,20 @@ export class KanbanView extends TextFileView {
       }
     };
     modal.open();
+  }
+
+  /** Views not archived from the switcher (never empty). */
+  private visibleViews(): ViewMode[] {
+    const hidden = new Set(this.config.hiddenViews ?? []);
+    const vis = VIEW_MODES.map(([v]) => v).filter((v) => !hidden.has(v));
+    return vis.length ? vis : ["journey"];
+  }
+
+  /** The saved view, or the first visible one if it has been archived. */
+  private shownView(): ViewMode {
+    const want = this.config.viewMode ?? "board";
+    const vis = this.visibleViews();
+    return vis.includes(want) ? want : vis.includes("journey") ? "journey" : vis[0];
   }
 
   /** A small pill-style toggle group (Board | Timeline, Quests | Status...). */
@@ -1627,6 +1661,21 @@ export class KanbanView extends TextFileView {
               this.commit();
             });
           })
+        );
+      }
+    }
+
+    // Park (paused on purpose) / Resume — separate from dropping a task.
+    if (!isDone(this.config, card) && !isAbandoned(this.config, card) && !isArchived(this.config, card)) {
+      const parked = isParked(this.config, card);
+      const target = parked ? resumeStatus(this.config) : this.parkedName();
+      if (target || !parked) {
+        menu.addSeparator();
+        menu.addItem((i) =>
+          i
+            .setTitle(parked ? `Resume (${target})` : "Park")
+            .setIcon(parked ? "play" : "pause")
+            .onClick(() => void this.setTaskStatus(card, target))
         );
       }
     }

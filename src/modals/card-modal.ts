@@ -2,11 +2,13 @@ import { NkModal } from "./base";
 import {
   App,
   Component,
+  MarkdownFileInfo,
   MarkdownRenderer,
   MarkdownView,
   Menu,
   Modal,
   Notice,
+  Scope,
   TFile,
   WorkspaceLeaf,
   setIcon,
@@ -46,6 +48,13 @@ export class CardModal extends NkModal {
   private renderComp = new Component();
   /** Detached leaf hosting Obsidian's real editor inside the modal. */
   private editorLeaf: WorkspaceLeaf | null = null;
+  /**
+   * What `workspace.activeEditor` was before the modal's editor took focus.
+   * Editor commands and their hotkeys (Ctrl+/ toggle comment, Ctrl+B bold, …)
+   * act on `activeEditor`; the embedded editor lives in a detached leaf, so we
+   * point `activeEditor` at it while it's focused and put the old one back.
+   */
+  private prevActiveEditor: MarkdownFileInfo | null | undefined = undefined;
   /** Persist any unsaved body before actions like "Open as note". */
   private flushBody: () => Promise<void> = async () => {};
   /** Kept so an undo/redo (or any outside edit) can refresh the open modal. */
@@ -125,9 +134,57 @@ export class CardModal extends NkModal {
   }
 
   private detachEditor(): void {
+    this.releaseActiveEditor();
     if (this.editorLeaf) {
       this.editorLeaf.detach();
       this.editorLeaf = null;
+    }
+  }
+
+  /** What we registered as `activeEditor` (see claimActiveEditor). */
+  private editorInfo: MarkdownFileInfo | null = null;
+  /** The modal scope's own parent, while we've chained it to the app's hotkeys. */
+  private prevScopeParent: Scope | undefined | null = null;
+
+  /**
+   * Make the modal's editor the one editor commands and hotkeys act on.
+   * Obsidian ignores a MarkdownView assigned to `activeEditor` (views count
+   * only through the active leaf), so register it the way embedded editors
+   * are: a plain MarkdownFileInfo with the app, the file and the editor.
+   */
+  private claimActiveEditor(view: MarkdownView): void {
+    const ws = this.appRef.workspace;
+    if (this.editorInfo && ws.activeEditor === this.editorInfo) return;
+    if (this.prevActiveEditor === undefined) this.prevActiveEditor = ws.activeEditor;
+    const app = this.appRef;
+    // getMode: Obsidian's editor commands check it (no commands in Reading view).
+    this.editorInfo = {
+      app,
+      get file() { return view.file; },
+      get editor() { return view.editor; },
+      getMode: () => view.getMode(),
+    } as unknown as MarkdownFileInfo;
+    ws.activeEditor = this.editorInfo;
+    // A modal's key scope swallows every key, so app hotkeys never run. While
+    // the editor has focus, let keys the modal doesn't handle fall through to
+    // the app scope, where Obsidian's hotkeys live (Esc still closes the modal).
+    const sc = this.scope as Scope & { parent?: Scope };
+    if (this.prevScopeParent === null) {
+      this.prevScopeParent = sc.parent;
+      sc.parent = this.appRef.scope;
+    }
+  }
+
+  /** Give `activeEditor` back to whatever had it before (if we still hold it). */
+  private releaseActiveEditor(): void {
+    if (this.prevActiveEditor === undefined) return;
+    const ws = this.appRef.workspace;
+    if (ws.activeEditor === this.editorInfo) ws.activeEditor = this.prevActiveEditor;
+    this.prevActiveEditor = undefined;
+    this.editorInfo = null;
+    if (this.prevScopeParent !== null) {
+      (this.scope as Scope & { parent?: Scope }).parent = this.prevScopeParent;
+      this.prevScopeParent = null;
     }
   }
 
@@ -154,6 +211,12 @@ export class CardModal extends NkModal {
       const leafEl = (leaf as unknown as { containerEl: HTMLElement }).containerEl;
       host.appendChild(leafEl);
       this.moveTopIntoEditor(leafEl, top);
+      // Hotkeys for editor commands follow focus into (and out of) this editor.
+      const cmEl = leafEl.querySelector(".cm-editor");
+      cmEl?.addEventListener("focusin", () => this.claimActiveEditor(leaf.view as MarkdownView));
+      cmEl?.addEventListener("focusout", (e) => {
+        if (!cmEl.contains((e as FocusEvent).relatedTarget as Node | null)) this.releaseActiveEditor();
+      });
       this.flushBody = async () => {
         const view = leaf.view as MarkdownView;
         await view?.save?.();

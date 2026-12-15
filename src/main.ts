@@ -24,6 +24,7 @@ import { BoardIndex, boardOptionsFor, renderQuestBanner } from "./banner";
 import { TASK_CLOSED, addIntakeFields, closedStampUpdate, statusText } from "./intake";
 import { isArchivedStatus, isClosedStatus } from "./status";
 import { toISO } from "./dates";
+import { setCalendarApp } from "./calendar";
 import { QuickAddMemory, QuickAddModal } from "./modals/quick-add";
 import { undo } from "./undo";
 import { ExportKey, addExportMenu, exportDiagnostics, runExport } from "./export";
@@ -53,6 +54,7 @@ export default class NoteBoardPlugin extends Plugin {
   private lastStatus = new Map<string, string>();
 
   async onload(): Promise<void> {
+    setCalendarApp(this.app);
     await this.loadSettings();
     undo.init(this.app);
 

@@ -6,7 +6,7 @@ import { listQuests } from "./quests";
 import { applyColor } from "./colors";
 import { dayNum, parseDate, shortDate, today } from "./dates";
 import { randomIconFor } from "./modals/emoji-picker";
-import { isAbandoned, isArchived, isDone, progressOf } from "./status";
+import { isAbandoned, isArchived, isDone, isParked, progressOf } from "./status";
 
 /** Where a note sits relative to a board. */
 export interface QuestContext {
@@ -102,7 +102,7 @@ export function renderQuestBanner(
   const tasks = ctx.quest
     ? scanCards(app, config).filter((c) => c.quest === ctx.quest && !isArchived(config, c))
     : [];
-  const { done: doneN, abandoned: abN, counted, pct } = progressOf(config, tasks);
+  const { done: doneN, abandoned: abN, parked: parkN, counted, pct } = progressOf(config, tasks);
   // Radiant quests are endless: no Start/Target, no goal bar.
   const radiant = !!quest?.radiant;
   const qs = quest && !radiant ? parseDate(quest.props[QUEST_START]) : null;
@@ -113,8 +113,9 @@ export function renderQuestBanner(
   if (quest) {
     const meta = top.createSpan({ cls: "nk-qb-meta" });
     const bits = radiant
-      ? [`∞ radiant · ${tasks.length - doneN - abN} open · ${doneN} done`]
+      ? [`∞ radiant · ${tasks.length - doneN - abN - parkN} open · ${doneN} done`]
       : [`${doneN}/${counted} done · ${pct}%`];
+    if (parkN) bits.push(`⏸ ${parkN} parked`);
     if (abN) bits.push(`✕ ${abN} abandoned`);
     if (qs || qt) bits.push(`${qs ? shortDate(qs) : "?"} → ${qt ? shortDate(qt) : "?"}`);
     if (self && !selfDue) bits.push("this task has no due date");
@@ -181,7 +182,9 @@ export function renderQuestBanner(
     const dropped = isAbandoned(config, c);
     dm.toggleClass("is-done", closedOk);
     dm.toggleClass("is-abandoned", dropped);
-    dm.toggleClass("is-overdue", !closedOk && !dropped && dayNum(d) < dayNum(now));
+    const parked = isParked(config, c);
+    dm.toggleClass("is-parked", parked);
+    dm.toggleClass("is-overdue", !closedOk && !dropped && !parked && dayNum(d) < dayNum(now));
     const isSelf = c.path === file.path;
     dm.toggleClass("is-self", isSelf);
     dm.setAttr("title", `${c.title} · Due ${shortDate(d)}`);

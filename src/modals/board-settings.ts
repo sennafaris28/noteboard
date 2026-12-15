@@ -6,6 +6,7 @@ import {
   COL_WIDTH_DEFAULT,
   PropertyDef,
   PropertyType,
+  VIEW_MODES,
 } from "../types";
 import { COLOR_KEYS, NOTION_COLORS, applyColor } from "../colors";
 import { promptText } from "./prompt";
@@ -93,6 +94,30 @@ export class BoardSettingsModal extends NkModal {
             this.onChange();
           })
       );
+
+    // --- Views ---
+    contentEl.createEl("h4", { text: "Views" });
+    contentEl.createDiv({
+      cls: "setting-item-description nk-settings-note",
+      text: "Archive the views you don't use to take them out of the switcher. Nothing is deleted; turn one back on any time. With one view left, the switcher disappears.",
+    });
+    for (const [mode, label] of VIEW_MODES) {
+      new Setting(contentEl).setName(label).addToggle((t) =>
+        t.setValue(!(this.config.hiddenViews ?? []).includes(mode)).onChange((on) => {
+          const hidden = new Set(this.config.hiddenViews ?? []);
+          if (on) hidden.delete(mode);
+          else hidden.add(mode);
+          if (hidden.size >= VIEW_MODES.length) {
+            new Notice("Keep at least one view.");
+            t.setValue(true);
+            return;
+          }
+          this.config.hiddenViews = VIEW_MODES.map(([v]) => v).filter((v) => hidden.has(v));
+          if (!this.config.hiddenViews.length) delete this.config.hiddenViews;
+          this.onChange();
+        })
+      );
+    }
 
     // --- Sprints ---
     contentEl.createEl("h4", { text: "Sprints" });

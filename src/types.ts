@@ -83,10 +83,20 @@ export interface BoardConfig {
   sprintNumber?: number;
   /** Sprint length in days. Default 14. */
   sprintDays?: number;
+  /** Views put away from the toolbar switcher (still there, just out of sight). */
+  hiddenViews?: ViewMode[];
+  /** Set once the Parked status has been offered, so deleting it sticks. */
+  parkedSeeded?: boolean;
 }
 
 export type GroupMode = "quest" | "status";
 export type ViewMode = "board" | "journey" | "timeline" | "sprint";
+export const VIEW_MODES: [ViewMode, string][] = [
+  ["board", "Board"],
+  ["journey", "Journey"],
+  ["timeline", "Timeline"],
+  ["sprint", "Sprint"],
+];
 export type TimelineZoom = "week" | "month" | "quarter";
 export type TimelineLayout = "rows" | "weeks";
 
@@ -147,6 +157,7 @@ export function defaultBoard(folder: string): BoardConfig {
         options: [
           { name: "Not started", color: "gray" },
           { name: "In progress", color: "blue" },
+          { name: "Parked", color: "orange" },
           { name: "Done", color: "green" },
         ],
       },
@@ -156,6 +167,7 @@ export function defaultBoard(folder: string): BoardConfig {
     columns: [
       { id: "Not started", color: "gray" },
       { id: "In progress", color: "blue" },
+      { id: "Parked", color: "orange" },
       { id: "Done", color: "green" },
     ],
     cardProps: ["Tags", "Due"],
@@ -175,5 +187,6 @@ export function defaultBoard(folder: string): BoardConfig {
     timelineCollapsed: [],
     journeyCollapsed: [],
     journeyStacked: [],
+    parkedSeeded: true,
   };
 }

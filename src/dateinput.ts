@@ -1,11 +1,12 @@
 import { setIcon } from "obsidian";
 import { formatDMY, parseDMY, parseDate, toISO } from "./dates";
+import { isCalendarOpenFor, openCalendar } from "./calendar";
 
 /**
  * A dd/mm/yyyy date field. The browser's native date input follows the OS
  * locale (mm/dd/yyyy on US systems), so this is a text box that shows and
- * accepts day-first dates, plus a calendar button that opens the native
- * picker. Values in and out are ISO "YYYY-MM-DD" ("" = no date).
+ * accepts day-first dates, plus a calendar button that opens a themed
+ * calendar. Values in and out are ISO "YYYY-MM-DD" ("" = no date).
  */
 export function dateField(
   parent: HTMLElement,
@@ -58,25 +59,26 @@ export function dateField(
     }
   });
 
-  // Calendar button → the native picker (its popup isn't locale-formatted text).
-  const native = wrap.createEl("input", { cls: "nk-datefield-native", attr: { type: "date", tabindex: "-1" } });
+  // Calendar button → NoteBoard's own calendar, in Obsidian's colours (the
+  // native popup is Chromium's and ignores the theme).
   const btn = wrap.createDiv({ cls: "nk-datefield-btn", attr: { "aria-label": "Pick a date" } });
   setIcon(btn, "calendar");
   btn.addEventListener("click", () => {
-    native.value = current;
-    const picker = native as HTMLInputElement & { showPicker?: () => void };
-    try {
-      picker.showPicker ? picker.showPicker() : native.click();
-    } catch {
-      native.click();
-    }
-  });
-  native.addEventListener("change", () => {
-    if (!native.value) return;
-    current = native.value;
-    show();
-    wrap.removeClass("is-invalid");
-    onChange(current);
+    if (isCalendarOpenFor(wrap)) return; // a second click closes it (outside-click handler)
+    btn.addClass("is-active");
+    openCalendar({
+      anchor: wrap,
+      value: parseDate(current),
+      onPick: (d) => {
+        const next = d ? toISO(d) : "";
+        wrap.removeClass("is-invalid");
+        if (next === current) return show();
+        current = next;
+        show();
+        onChange(current);
+      },
+      onClose: () => btn.removeClass("is-active"),
+    });
   });
 
   if (opts.autofocus) window.setTimeout(() => input.focus(), 0);

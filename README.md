@@ -8,7 +8,9 @@ linkable and syncable like any other note.
 
 ## Views
 
-Switch with **Board · Journey · Timeline · Sprint** in the toolbar.
+Switch with **Board · Journey · Timeline · Sprint** in the toolbar. Views you don't use can be
+**archived** in Board settings → Views: they leave the switcher (nothing is deleted) and you can turn
+them back on any time. With one view left, the switcher disappears.
 
 - **Board** — kanban columns, grouped by **Quests** (default) or by **Status**. Drag cards between
   columns and reorder; moving a card between quests moves the note into that quest's folder.
@@ -51,9 +53,14 @@ Work/
 
 ## Statuses
 
-Group-by status is a normal select property. Three names get special treatment:
-**Done** (✓), **Abandoned** / Cancelled / Dropped / Won't do (red ✕, left out of progress) and
-**Archived** (hidden from Journey and Timeline, still on the Board).
+Group-by status is a normal select property. Four names get special treatment:
+**Done** (✓), **Abandoned** / Cancelled / Dropped / Won't do (red ✕, left out of progress),
+**Parked** / Paused / On hold and **Archived** (hidden from Journey and Timeline, still on the Board).
+
+**Parked** is for work you paused on purpose, as opposed to work you dropped. A parked task stays
+open and still counts toward progress, but it is never marked overdue: it shows dashed amber with a
+⏸, and quest headers count it (`⏸ 2`). Every board gets a Parked option once (placed before Done;
+delete it and it stays gone), and the card menu has **Park** / **Resume** (back to In progress).
 
 ## Quick add & intake fields
 
@@ -88,7 +95,12 @@ Log a task without opening the board, which suits ad-hoc requests that turn up m
 - **Colours** for tags, columns and quests: one list of named pills (the Notion palette plus extra
   solid colours like Coral, Emerald or Azure), and **Custom…** for any colour: drag the square and
   hue bar, or type a hex.
-- Random icons, a dd/mm/yyyy date field, light and dark themes, adjustable column width and shadow.
+- **Dates**: a dd/mm/yyyy field with a calendar drawn from your theme (accent, surfaces), weeks
+  starting Monday. Arrows move by day/week, PageUp/PageDown by month (Shift = year), Enter picks,
+  Esc closes just the calendar.
+- **Hotkeys inside the card modal**: editor commands such as `Ctrl+/` (comment) or `Ctrl+B` act on
+  the card body while you're typing in it.
+- Random icons, light and dark themes, adjustable column width and shadow.
 
 ## Touch / iPad
 

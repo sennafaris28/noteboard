@@ -34,6 +34,8 @@ export function parseBoard(raw: string): BoardConfig {
     columns: data.columns ?? base.columns,
     cardProps: data.cardProps ?? base.cardProps,
     cardOrder: data.cardOrder ?? {},
+    // Only brand-new boards come pre-seeded; older ones get Parked added once.
+    parkedSeeded: data.parkedSeeded,
   };
   // Guarantee the group-by property exists in the schema.
   if (!merged.properties.some((p) => p.name === merged.groupBy)) {
