@@ -154,11 +154,24 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
       head.createSpan({ cls: "nk-jr-radiant", text: "∞ radiant" });
       head.createSpan({
         cls: "nk-jr-qmeta",
-        text:
-          `${tasks.length - doneN - abN - parkN} open · ${doneN} done` +
-          (parkN ? ` · ${parkN} parked` : "") +
-          (abN ? ` · ${abN} abandoned` : ""),
+        text: `${tasks.length - doneN - abN - parkN} open` + (parkN ? ` · ${parkN} parked` : ""),
       });
+      // Done/abandoned tasks are folded away; this button shows them.
+      if (doneN + abN) {
+        const open = shownDone.has(row.key);
+        const btn = head.createEl("button", { cls: "nk-jr-donetoggle" });
+        btn.toggleClass("is-open", open);
+        setIcon(btn.createSpan({ cls: "nk-jr-donetoggle-icon" }), open ? "eye-off" : "eye");
+        if (doneN) btn.createSpan({ text: `✓ ${doneN} done` });
+        if (abN) btn.createSpan({ cls: "nk-jr-x", text: `✕ ${abN}` });
+        btn.setAttr("aria-label", open ? "Hide done tasks" : "Show done tasks");
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (open) shownDone.delete(row.key);
+          else shownDone.add(row.key);
+          ctx.refresh();
+        });
+      }
     } else {
       const mini = head.createDiv({ cls: "nk-tl-mini" });
       mini.createDiv({ cls: "nk-tl-mini-fill" }).style.width = `${pct}%`;
@@ -382,7 +395,7 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
 
   /**
    * Radiant lane: tasks in the order they were logged (no steps, no goal
-   * line). Done tasks fold into a "✓ N" bubble at the start; the line runs
+   * line). Done tasks fold away (the header's "✓ N done" button shows them); the line runs
    * past ＋ into a dashed ∞. Dropping a task from another quest appends it.
    */
   function radiantLane(block: HTMLElement, key: string, tasks: Card[], isCollapsed: boolean): void {
@@ -390,13 +403,12 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
     const isClosed = (c: Card) => ctx.isDone(c) || ctx.isAbandoned(c);
     const open = tasks.filter((c) => !isClosed(c)).sort(byLogged);
     const done = tasks.filter(isClosed).sort(byLogged); // done + abandoned
-    const abandonedN = done.filter((c) => ctx.isAbandoned(c)).length;
     const showDone = shownDone.has(key);
     const items = [...(showDone ? done : []), ...open];
 
     const { wrap, lane } = laneHost(block, key, "nk-jr-lane is-radiant");
-    const first = done.length ? FIRST_X + 44 : FIRST_X;
-    const leftOf = (i: number) => first + i * step;
+    // Same left edge as the other quests, so the cards line up down the page.
+    const leftOf = (i: number) => FIRST_X + i * step;
     const centerOf = (i: number) => leftOf(i) + cardW / 2;
     const addX = centerOf(items.length);
     const endX = addX + cardW / 2 + 70;
@@ -419,22 +431,6 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
     const startDot = lane.createDiv({ cls: "nk-jr-start" });
     startDot.style.left = `${START_X}px`;
     startDot.style.top = `${LINE_Y}px`;
-
-    if (done.length) {
-      const doneOnly = done.length - abandonedN;
-      const bubble = lane.createDiv({ cls: "nk-jr-donebubble" });
-      if (doneOnly) bubble.createSpan({ text: `✓ ${doneOnly}` });
-      if (abandonedN) bubble.createSpan({ cls: "nk-jr-x", text: `${doneOnly ? " " : ""}✕ ${abandonedN}` });
-      bubble.toggleClass("is-open", showDone);
-      bubble.style.left = `${(START_X + first) / 2 + 6}px`;
-      bubble.style.top = `${LINE_Y}px`;
-      bubble.setAttr("title", showDone ? "Hide done tasks" : "Show done tasks");
-      bubble.addEventListener("click", () => {
-        if (showDone) shownDone.delete(key);
-        else shownDone.add(key);
-        ctx.refresh();
-      });
-    }
 
     items.forEach((c, i) => {
       const isDone = ctx.isDone(c);

@@ -46,7 +46,8 @@ Work/
 
 - **Definite quests** have a goal and an end: Start/Target dates, progress, numbered steps, branches.
 - **Radiant quests** (`Type: radiant`) are endless logs for ad-hoc work: tasks in the order they were
-  logged, finished ones folded into a ✓ bubble, no end.
+  logged, no end. Finished ones are folded away; the **✓ N done** button in the quest header
+  shows or hides them. Cards line up with the other quests either way.
 - Renaming a quest's note **or** its folder renames the other; colour, order and branches follow.
 - A new quest starts with a random colour that no other quest on the board uses yet; change it
   in the dialog or later from the quest's menu.
