@@ -39,6 +39,7 @@ them back on any time. With one view left, the switcher disappears.
   unfinished tasks show in a strip with **Carry over**; nothing moves on its own. Planned days are stored
   in each note as a `Planned` list (`Planned: [2026-12-16, 2026-12-17]`), so `Due` is never touched.
   Only the order of each day's list lives in the board file (last 60 days).
+  **＋ Add task for today** under the list asks which quest, then creates the task already planned for that day.
 
 ## Quests
 
@@ -77,8 +78,8 @@ Group-by status is a normal select property. Five names get special treatment:
 
 **Backlog** holds tasks that are waiting for a sprint. They keep their own column on the Board (every
 board gets it once, as the first column) but never show in the Sprint view, even when they're due or
-logged inside the sprint. Change the status to pull one into the sprint. New tasks start as Backlog
-when the board has it (else the first status); pick another in **Board settings → New tasks start as**.
+logged inside the sprint. Change the status to pull one into the sprint. New tasks start as **In progress** when the board has
+it (else the first open status); pick another, e.g. Backlog, in **Board settings → New tasks start as**.
 
 **Parked** is for work you paused on purpose, as opposed to work you dropped. A parked task stays
 open and still counts toward progress, but it is never marked overdue: it shows dashed amber with a

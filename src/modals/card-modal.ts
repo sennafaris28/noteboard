@@ -46,6 +46,7 @@ export class CardModal extends NkModal {
   private dirty = false;
   /** Lifecycle owner for rendered markdown (embeds, event cleanup). */
   private renderComp = new Component();
+  private bannerEl: HTMLElement | null = null;
   /** Detached leaf hosting Obsidian's real editor inside the modal. */
   private editorLeaf: WorkspaceLeaf | null = null;
   /**
@@ -106,6 +107,7 @@ export class CardModal extends NkModal {
         this.props = readFrontmatter(this.appRef, this.file);
         this.refreshProps();
         this.redrawIcon();
+        this.redrawBanner();
       })
     );
     this.renderComp.registerEvent(
@@ -350,8 +352,8 @@ export class CardModal extends NkModal {
 
     // --- properties ---
     // --- quest banner (quest line + last edited) ---
-    const qctx = questContext(this.config, this.file);
-    if (qctx) renderQuestBanner(top.createDiv(), this.appRef, this.config, this.file, qctx);
+    this.bannerEl = top.createDiv();
+    this.redrawBanner();
 
     // Properties sit on a quiet panel (like a board column); each value is a
     // raised field on top of it (like a card).
@@ -407,6 +409,15 @@ export class CardModal extends NkModal {
     // the card was made, else the file's creation time. Skipped if the board
     // defines its own Created property (then it's an ordinary, editable row).
     if (!this.config.properties.some((p) => p.name === TASK_CREATED)) this.renderCreatedRow(el);
+  }
+
+  /** Quest strip (quest line, status chip, last edited): redrawn on every frontmatter change. */
+  private redrawBanner(): void {
+    const el = this.bannerEl;
+    if (!el) return;
+    el.empty();
+    const qctx = questContext(this.config, this.file);
+    if (qctx) renderQuestBanner(el, this.appRef, this.config, this.file, qctx);
   }
 
   private renderCreatedRow(parent: HTMLElement): void {

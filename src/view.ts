@@ -265,6 +265,7 @@ export class KanbanView extends TextFileView {
     };
     for (const list of Object.values(this.config.cardOrder)) swap(list);
     for (const list of Object.values(this.config.questCardOrder ?? {})) swap(list);
+    for (const list of Object.values(this.config.dailyOrder ?? {})) swap(list);
     swap(this.config.journeyStacked);
     if (changed) this.requestSave();
   }
@@ -498,6 +499,7 @@ export class KanbanView extends TextFileView {
       },
       openCard: (c) => new CardModal(this.app, this.config, c.file, () => this.commit()).open(),
       cardMenu: (pos, c) => this.buildCardMenu(c, true).showAtPosition(pos),
+      addTask: (key, iso) => void this.addTimelineTask(key, null, iso),
       refresh: () => this.render(),
     });
   }
@@ -728,7 +730,7 @@ export class KanbanView extends TextFileView {
   }
 
   /** Create a task from the timeline and open it, ready to type the title. */
-  private async addTimelineTask(key: string, date: string | null): Promise<void> {
+  private async addTimelineTask(key: string, date: string | null, planOn?: string): Promise<void> {
     return this.track("New task", async (tx) => {
       const first = newTaskStatus(this.config) || undefined;
       const file = await createCard(
@@ -737,15 +739,22 @@ export class KanbanView extends TextFileView {
         first ?? UNCATEGORIZED,
         "Untitled",
         this.questKeyFolder(key),
-        { ...this.newTaskProps(key), ...(date ? { [TASK_DUE]: date } : {}) }
+        {
+          ...this.newTaskProps(key),
+          ...(date ? { [TASK_DUE]: date } : {}),
+          ...(planOn ? { [TASK_PLANNED]: [planOn] } : {}),
+        }
       );
       tx.created(file.path);
       (( this.config.questCardOrder ??= {})[key] ??= []).push(file.path);
+      if (planOn) this.placeInDay(planOn, [file.path]);
       this.commit();
       await this.waitForCache(file);
       new CardModal(this.app, this.config, file, () => this.commit(), true, true, () => {
         const order = this.config.questCardOrder ?? {};
         for (const k of Object.keys(order)) order[k] = order[k].filter((p) => p !== file.path);
+        const days = this.config.dailyOrder ?? {};
+        for (const k of Object.keys(days)) days[k] = days[k].filter((p) => p !== file.path);
         this.commit();
       }).open();
     });

@@ -1712,7 +1712,6 @@
   box-shadow: 0 2px 8px rgba(15, 15, 15, 0.08);
   cursor: pointer;
 }
-.theme-dark .nk-jr-newquest { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }
 .nk-jr-newquest:hover { color: var(--text-normal); }
 
 /* =================================================================
@@ -1743,7 +1742,7 @@
 
 /* =================================================================
    Parked tasks — paused on purpose: still open, never overdue.
-   Amber + dashed, no strike-through (that's for dropped work).
+   Amber: a left stripe on cards, dashed only on line markers. No strike-through.
    ================================================================= */
 body { --nk-parked: #d9902f; }
 .nk-jr-node.is-parked {
@@ -1755,14 +1754,19 @@ body { --nk-parked: #d9902f; }
   background: var(--background-primary);
   border: 2px dashed var(--nk-parked);
 }
+/* Cards: an amber stripe down the left edge (like overdue's red), no outline */
 .nk-jr-card.is-parked,
 .nk-tl-card.is-parked,
-.nk-tl-chip.is-parked,
-.nk-tl-task.is-parked {
+.nk-tl-chip.is-parked {
   opacity: 0.75;
-  outline: 1px dashed color-mix(in srgb, var(--nk-parked) 70%, transparent);
-  outline-offset: -1px;
+  box-shadow: inset 2px 0 0 var(--nk-parked), 0 2px 6px rgba(0, 0, 0, 0.3);
 }
+.nk-jr-card.is-parked:hover,
+.nk-tl-card.is-parked:hover,
+.nk-tl-chip.is-parked:hover {
+  box-shadow: inset 2px 0 0 var(--nk-parked), 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+.nk-tl-task.is-parked { opacity: 0.75; box-shadow: inset 2px 0 0 var(--nk-parked); }
 .nk-tl-diamond.is-parked,
 .nk-qb-diamond.is-parked {
   background: transparent;
@@ -1946,32 +1950,54 @@ body {
   --nk-add-line: color-mix(in srgb, var(--nk-add) 40%, transparent);
 }
 
+/* Raised, borderless: the shadow lifts them, mint text says "create". */
+body {
+  --nk-add-shadow: 0 1px 2px rgba(15, 15, 15, 0.08), 0 3px 8px rgba(15, 15, 15, 0.08);
+  --nk-add-shadow-hover: 0 2px 4px rgba(15, 15, 15, 0.1), 0 8px 18px rgba(15, 15, 15, 0.12);
+}
+.theme-dark {
+  --nk-add-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 10px rgba(0, 0, 0, 0.3);
+  --nk-add-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.35), 0 10px 22px rgba(0, 0, 0, 0.4);
+}
 .nk-jr-newquest,
 .nk-jr-ghost,
+.nk-dy-newtask,
 .nk-col-footer,
 .nk-add-column-btn,
 .nk-tl-add {
-  color: var(--text-normal);
+  color: var(--nk-add);
+  font-weight: 600;
   background: var(--nk-add-box);
-  border: 1px solid var(--nk-add-line);
+  border: none;
+  box-shadow: var(--nk-add-shadow);
   opacity: 1;
-  transition: background 0.12s, border-color 0.12s, transform 0.12s;
+  transition: background 0.12s, box-shadow 0.12s, transform 0.12s;
 }
-.nk-jr-ghost { border-style: dashed; }
 .nk-jr-newquest:hover,
 .nk-jr-ghost:hover,
+.nk-dy-newtask:hover,
 .nk-col-footer:hover,
 .nk-add-column-btn:hover,
 .nk-tl-add:hover {
-  color: var(--text-normal);
+  color: var(--nk-add);
   background: var(--nk-add-box-hover);
-  border-color: var(--nk-add);
+  box-shadow: var(--nk-add-shadow-hover);
+  transform: translateY(-1px);
 }
-.nk-jr-newquest:hover { transform: translateY(-1px); }
+.nk-jr-newquest:active,
+.nk-jr-ghost:active,
+.nk-dy-newtask:active,
+.nk-col-footer:active,
+.nk-add-column-btn:active,
+.nk-tl-add:active {
+  box-shadow: var(--nk-add-shadow);
+  transform: translateY(0);
+}
 
 /* The ＋ itself: pastel, a touch bolder */
 .nk-jr-newquest .nk-footer-icon,
 .nk-jr-ghost .nk-footer-icon,
+.nk-dy-newtask .nk-footer-icon,
 .nk-col-footer .nk-footer-icon,
 .nk-add-column-btn .nk-footer-icon,
 .nk-tl-add .nk-footer-icon,
@@ -2109,6 +2135,11 @@ body {
   font-size: 13px; color: var(--text-muted);
   border: 1px dashed var(--background-modifier-border); border-radius: 10px;
 }
+.nk-dy-newtask {
+  flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 2px;
+  min-height: 40px; border-radius: var(--nk-card-radius, 10px);
+  font-size: 13px; cursor: pointer;
+}
 .nk-dy-dropline { height: 3px; margin: -5px 4px; border-radius: 2px; background: var(--interactive-accent); flex: 0 0 auto; }
 .nk-dy-item {
   display: flex; align-items: flex-start; gap: 10px;
@@ -2117,7 +2148,7 @@ body {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 .nk-dy-item:hover { background: var(--nk-raised-hover, var(--background-modifier-hover)); }
-.nk-dy-item.is-parked { outline: 1px dashed var(--nk-parked, #d9902f); }
+.nk-dy-item.is-parked { box-shadow: inset 2px 0 0 var(--nk-parked, #d9902f), 0 1px 3px rgba(0, 0, 0, 0.12); }
 .nk-dy-item.is-done .nk-dy-ititle, .nk-dy-item.is-abandoned .nk-dy-ititle { text-decoration: line-through; color: var(--text-faint); }
 .nk-dy-item.is-abandoned { opacity: 0.6; }
 .nk-dy-check {

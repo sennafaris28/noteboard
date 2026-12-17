@@ -133,13 +133,13 @@ function statusOptions(config: BoardConfig): string[] {
 }
 
 /**
- * The status a new task starts with: the board's chosen one, else Backlog
- * (if the board has it), else the first option. "" if there are none.
+ * The status a new task starts with: the board's chosen one, else In progress
+ * (if the board has it), else the first open status, else the first option.
  */
 export function newTaskStatus(config: BoardConfig): string {
   const opts = statusOptions(config);
   if (config.newTaskStatus && opts.includes(config.newTaskStatus)) return config.newTaskStatus;
-  return opts.find((o) => BACKLOG_RE.test(o)) ?? opts[0] ?? "";
+  return resumeStatus(config) || opts[0] || "";
 }
 
 /** A quest's own status (its note's group-by property), or "". */

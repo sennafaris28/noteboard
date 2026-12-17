@@ -78,7 +78,7 @@ export class BoardSettingsModal extends NkModal {
     if (statusOpts.length) {
       new Setting(contentEl)
         .setName("New tasks start as")
-        .setDesc("Status for tasks added from Journey, Timeline, quest columns and Quick add. Auto = Backlog if the board has it, else the first status.")
+        .setDesc("Status for tasks added from Journey, Timeline, quest columns and Quick add. Auto = In progress if the board has it, else the first open status.")
         .addDropdown((d) => {
           d.addOption("", `Auto (${newTaskStatus({ ...this.config, newTaskStatus: undefined })})`);
           for (const o of statusOpts) d.addOption(o, o);

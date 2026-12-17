@@ -75,6 +75,8 @@ export interface DailyCtx {
   setShowDone(on: boolean): void;
   openCard(card: Card): void;
   cardMenu(pos: Pos, card: Card): void;
+  /** New task in quest `key` (INBOX = no quest), planned for `iso`, opened to edit. */
+  addTask(key: string, iso: string): void;
   /** Re-render without changing anything (UI-only state changed). */
   refresh(): void;
 }
@@ -349,6 +351,28 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
     draggable(item, c, true, (p) => ctx.cardMenu(p, c));
   });
 
+  // New task straight into this day: pick its quest, then it opens to edit.
+  const add = listEl.createDiv({ cls: "nk-dy-newtask" });
+  setIcon(add.createSpan({ cls: "nk-footer-icon" }), "plus");
+  add.createSpan({ text: ctx.offset === 0 ? " Add task for today" : ` Add task for ${formatDMY(day)}` });
+  add.addEventListener("click", (e) => {
+    const menu = new Menu();
+    menu.addItem((i) => i.setTitle("New task in…").setIsLabel(true));
+    for (const q of ctx.quests) {
+      menu.addItem((i) =>
+        i
+          .setTitle(q.name)
+          .setIcon(q.radiant ? "infinity" : "flag")
+          .onClick(() => ctx.addTask(q.name, iso))
+      );
+    }
+    if (ctx.quests.length) menu.addSeparator();
+    menu.addItem((i) => i.setTitle("No quest").setIcon("inbox").onClick(() => ctx.addTask(INBOX, iso)));
+    const r = add.getBoundingClientRect();
+    menu.showAtPosition({ x: r.left, y: r.bottom + 4 });
+    e.stopPropagation();
+  });
+
   // Drop: from the tree → plan it; within the list → reorder.
   const indexAt = (y: number) => {
     const items = listEl.findAll(".nk-dy-item").filter((el) => el.getAttr("data-path") !== drag?.card.path);
@@ -367,8 +391,7 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
     clearMark();
     const { index, items } = indexAt(e.clientY);
     const line = createDiv({ cls: "nk-dy-dropline" });
-    if (index < items.length) listEl.insertBefore(line, items[index]);
-    else listEl.appendChild(line);
+    listEl.insertBefore(line, index < items.length ? items[index] : add);
   });
   side.addEventListener("dragleave", (e) => {
     if (!side.contains(e.relatedTarget as Node)) {
