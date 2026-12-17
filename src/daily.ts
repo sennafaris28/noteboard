@@ -89,6 +89,8 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
 let drag: { card: Card; fromDay: boolean } | null = null;
 /** Tree filter text — survives re-renders while you type. */
 let filterText = "";
+/** Collapse key for the tree's "Unfinished" group (can't clash with a quest folder name). */
+const UNFINISHED_KEY = "::unfinished";
 
 export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
   const now = today();
@@ -161,9 +163,79 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
   const inTree = (c: Card) => !ctx.isArchived(c) && (showDone || !closed(c));
   const planned = new Set(plan.map((c) => c.path));
 
+  // Planned on an earlier day, still open, not on this day's plan: floats to the top.
+  const lastPlanned = (c: Card) => plannedDays(c).filter((d) => d < iso).pop();
+  const unfinished = ctx.cards
+    .filter((c) => !closed(c) && !ctx.isArchived(c) && !ctx.isParked(c) && !planned.has(c.path) && lastPlanned(c))
+    .sort((a, b) => (lastPlanned(b) ?? "").localeCompare(lastPlanned(a) ?? "") || a.title.localeCompare(b.title));
+  const lifted = new Set(unfinished.map((c) => c.path));
+
+  const renderRow = (list: HTMLElement, c: Card, key: string, from?: string) => {
+    const row = list.createDiv({ cls: "nk-dy-trow" });
+    row.setAttr("data-search", `${c.title} ${key === INBOX ? "" : key} ${ctx.statusText(c)}`.toLowerCase());
+    row.toggleClass("is-closed", closed(c));
+    row.toggleClass("is-planned", planned.has(c.path));
+    const dot = row.createSpan({ cls: "nk-dy-dot" });
+    applyColor(dot, ctx.statusColor(c) ?? "default");
+    dot.setAttr("title", ctx.statusText(c) || "No status");
+    const explicit = typeof c.props.icon === "string" ? c.props.icon.trim() : "";
+    const icon = explicit || (ctx.config.randomIcons !== false ? randomIconFor(c.path) : "");
+    if (icon) row.createSpan({ cls: "nk-dy-ticon", text: icon });
+    row.createSpan({ cls: "nk-dy-ttitle", text: c.title });
+    if (from) {
+      // Which quest it belongs to, and when it was last planned.
+      const qp = row.createSpan({ cls: "nk-dy-tquest", text: c.quest ?? "No quest" });
+      applyColor(qp, (c.quest && ctx.questColor(c.quest)) ?? "default");
+      const fd = parseDate(from);
+      if (fd) row.createSpan({ cls: "nk-dy-tfrom", text: shortDate(fd), attr: { title: `Last planned ${formatDMY(fd)}` } });
+    }
+    const due = parseDate(c.props[TASK_DUE]);
+    if (due) {
+      const d = row.createSpan({ cls: "nk-dy-tdue", text: shortDate(due) });
+      d.toggleClass("is-overdue", !closed(c) && !ctx.isParked(c) && dayNum(due) < dayNum(now));
+    }
+    const add = row.createDiv({ cls: "nk-dy-add" });
+    if (planned.has(c.path)) {
+      setIcon(add, "check");
+      add.setAttr("aria-label", "Planned — click to take it off");
+      add.addEventListener("click", (e) => {
+        e.stopPropagation();
+        ctx.unplan(c, iso);
+      });
+    } else {
+      setIcon(add, "plus");
+      add.setAttr("aria-label", `Plan for ${ctx.offset === 0 ? "today" : formatDMY(day)}`);
+      add.addEventListener("click", (e) => {
+        e.stopPropagation();
+        ctx.plan([c], iso);
+      });
+    }
+    row.addEventListener("click", () => ctx.openCard(c));
+    row.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      ctx.cardMenu({ x: e.clientX, y: e.clientY }, c);
+    });
+    draggable(row, c, false, (p) => ctx.cardMenu(p, c));
+  };
+
+  if (unfinished.length) {
+    const group = groups.createDiv({ cls: "nk-dy-group is-unfinished" });
+    const isCollapsed = collapsed.has(UNFINISHED_KEY);
+    group.toggleClass("is-collapsed", isCollapsed);
+    const gh = group.createDiv({ cls: "nk-dy-ghead" });
+    setIcon(gh.createSpan({ cls: "nk-dy-chev" }), isCollapsed ? "chevron-right" : "chevron-down");
+    setIcon(gh.createSpan({ cls: "nk-dy-gicon" }), "history");
+    gh.createSpan({ cls: "nk-col-pill nk-dy-unfinished-pill", text: "Unfinished" });
+    gh.createSpan({ cls: "nk-col-count", text: String(unfinished.length) });
+    gh.setAttr("title", "Planned on an earlier day and still open");
+    gh.addEventListener("click", () => ctx.toggleQuest(UNFINISHED_KEY));
+    const list = group.createDiv({ cls: "nk-dy-gtasks" });
+    for (const c of unfinished) renderRow(list, c, c.quest ?? INBOX, lastPlanned(c));
+  }
+
   for (const key of keys) {
     const tasks = ctx.cards
-      .filter((c) => (c.quest ?? INBOX) === key && inTree(c))
+      .filter((c) => (c.quest ?? INBOX) === key && inTree(c) && !lifted.has(c.path))
       .sort((a, b) => Number(closed(a)) - Number(closed(b)) || a.title.localeCompare(b.title));
     if (!tasks.length) continue;
     const quest = ctx.quests.find((q) => q.name === key);
@@ -183,46 +255,7 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
     gh.addEventListener("click", () => ctx.toggleQuest(key));
 
     const list = group.createDiv({ cls: "nk-dy-gtasks" });
-    for (const c of tasks) {
-      const row = list.createDiv({ cls: "nk-dy-trow" });
-      row.setAttr("data-search", `${c.title} ${key === INBOX ? "" : key} ${ctx.statusText(c)}`.toLowerCase());
-      row.toggleClass("is-closed", closed(c));
-      row.toggleClass("is-planned", planned.has(c.path));
-      const dot = row.createSpan({ cls: "nk-dy-dot" });
-      applyColor(dot, ctx.statusColor(c) ?? "default");
-      dot.setAttr("title", ctx.statusText(c) || "No status");
-      const explicit = typeof c.props.icon === "string" ? c.props.icon.trim() : "";
-      const icon = explicit || (ctx.config.randomIcons !== false ? randomIconFor(c.path) : "");
-      if (icon) row.createSpan({ cls: "nk-dy-ticon", text: icon });
-      row.createSpan({ cls: "nk-dy-ttitle", text: c.title });
-      const due = parseDate(c.props[TASK_DUE]);
-      if (due) {
-        const d = row.createSpan({ cls: "nk-dy-tdue", text: shortDate(due) });
-        d.toggleClass("is-overdue", !closed(c) && !ctx.isParked(c) && dayNum(due) < dayNum(now));
-      }
-      const add = row.createDiv({ cls: "nk-dy-add" });
-      if (planned.has(c.path)) {
-        setIcon(add, "check");
-        add.setAttr("aria-label", "Planned — click to take it off");
-        add.addEventListener("click", (e) => {
-          e.stopPropagation();
-          ctx.unplan(c, iso);
-        });
-      } else {
-        setIcon(add, "plus");
-        add.setAttr("aria-label", `Plan for ${ctx.offset === 0 ? "today" : formatDMY(day)}`);
-        add.addEventListener("click", (e) => {
-          e.stopPropagation();
-          ctx.plan([c], iso);
-        });
-      }
-      row.addEventListener("click", () => ctx.openCard(c));
-      row.addEventListener("contextmenu", (e) => {
-        e.preventDefault();
-        ctx.cardMenu({ x: e.clientX, y: e.clientY }, c);
-      });
-      draggable(row, c, false, (p) => ctx.cardMenu(p, c));
-    }
+    for (const c of tasks) renderRow(list, c, key);
   }
   if (!groups.childElementCount) {
     groups.createDiv({ cls: "nk-dy-empty", text: "No open tasks on this board." });

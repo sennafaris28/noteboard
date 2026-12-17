@@ -2208,3 +2208,15 @@ body {
 }
 .theme-dark .nk-hl::before { background: color-mix(in srgb, var(--nk-hl) 14%, transparent); }
 .nk-hl-chip { font-weight: 600; letter-spacing: 0.02em; }
+
+/* Daily tree: "Unfinished" group (planned earlier, still open) pinned on top */
+.nk-dy-group.is-unfinished .nk-dy-ghead { color: var(--text-normal); }
+.nk-dy-gicon { display: inline-flex; color: var(--nk-parked, #d9902f); }
+.nk-dy-gicon svg { width: 14px; height: 14px; }
+.nk-dy-unfinished-pill { --nk-bg: color-mix(in srgb, var(--nk-parked, #d9902f) 22%, transparent); --nk-fg: var(--text-normal); }
+.nk-dy-tquest {
+  flex: 0 1 auto; max-width: 34%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 10.5px; padding: 0 6px; border-radius: 8px; line-height: 16px;
+  background: var(--nk-bg); color: var(--nk-fg, var(--text-muted));
+}
+.nk-dy-tfrom { flex: 0 0 auto; font-size: 11px; color: var(--nk-parked, #d9902f); }

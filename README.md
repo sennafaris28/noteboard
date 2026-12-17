@@ -39,6 +39,8 @@ them back on any time. With one view left, the switcher disappears.
   unfinished tasks show in a strip with **Carry over**; nothing moves on its own. Planned days are stored
   in each note as a `Planned` list (`Planned: [2026-12-16, 2026-12-17]`), so `Due` is never touched.
   Only the order of each day's list lives in the board file (last 60 days).
+  Tasks planned on an earlier day that are still open float to an **Unfinished** group at the top of
+  the tree (with the day they were last planned), until you plan them again or finish them.
   **＋ Add task for today** under the list asks which quest, then creates the task already planned for that day.
 
 ## Quests
