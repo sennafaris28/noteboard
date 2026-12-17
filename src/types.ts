@@ -91,6 +91,12 @@ export interface BoardConfig {
   backlogSeeded?: boolean;
   /** Status new tasks start with. Missing = Backlog if the board has it, else the first option. */
   newTaskStatus?: string;
+  /** Quests folded in the Daily view's task tree. */
+  dailyCollapsed?: string[];
+  /** Show done / abandoned tasks in the Daily view's task tree. */
+  dailyShowDone?: boolean;
+  /** Order of each day's plan (YYYY-MM-DD → task paths); the notes' Planned lists decide what's in it. */
+  dailyOrder?: Record<string, string[]>;
   /** Journey elements switched off in board settings. */
   journeyHidden?: JourneyPart[];
 }
@@ -115,12 +121,13 @@ export const JOURNEY_PARTS = [
 ] as const;
 export type JourneyPart = (typeof JOURNEY_PARTS)[number][0];
 
-export type ViewMode = "board" | "journey" | "timeline" | "sprint";
+export type ViewMode = "board" | "journey" | "timeline" | "sprint" | "daily";
 export const VIEW_MODES: [ViewMode, string][] = [
   ["board", "Board"],
   ["journey", "Journey"],
   ["timeline", "Timeline"],
   ["sprint", "Sprint"],
+  ["daily", "Daily"],
 ];
 export type TimelineZoom = "week" | "month" | "quarter";
 export type TimelineLayout = "rows" | "weeks";
@@ -172,6 +179,8 @@ export const TASK_DUE = "Due";
 export const QUEST_TYPE = "Type";
 /** When a task was logged (stamped on tasks created in radiant quests). */
 export const TASK_CREATED = "Created";
+/** Days a task was planned for in the Daily view (list of YYYY-MM-DD). */
+export const TASK_PLANNED = "Planned";
 
 export function defaultBoard(folder: string): BoardConfig {
   return {

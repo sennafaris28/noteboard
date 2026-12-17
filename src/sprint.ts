@@ -5,6 +5,7 @@ import { addDays, dayNum, formatDMY, parseDate, shortDate, today } from "./dates
 import { randomIconFor } from "./modals/emoji-picker";
 import { onHold } from "./touch";
 import { TASK_CLOSED } from "./intake";
+import { plannedDays } from "./daily";
 
 type Pos = { x: number; y: number };
 
@@ -46,7 +47,7 @@ export function sprintOffset(config: BoardConfig, day: Date, offset: number): Sp
 }
 
 /** Why a task is in a sprint — shown as a tag on the card. */
-export type SprintReason = "closed" | "due" | "logged" | "carried" | "active";
+export type SprintReason = "closed" | "due" | "logged" | "planned" | "carried" | "active";
 
 export interface SprintEntry {
   card: Card;
@@ -93,6 +94,11 @@ export function sprintEntries(
     const due = parseDate(card.props[TASK_DUE]);
     const created = parseDate(card.props[TASK_CREATED]);
     const closed = parseDate(card.props[TASK_CLOSED]);
+    // Last day it was planned (Daily view) inside this sprint, if any.
+    const plannedIn = plannedDays(card)
+      .map((p) => parseDate(p)!)
+      .filter((d) => inWin(d))
+      .pop() ?? null;
     const reasons: SprintReason[] = [];
     const isClosed = rules.isDone(card) || rules.isAbandoned(card);
 
@@ -100,14 +106,16 @@ export function sprintEntries(
       if (closed) {
         if (!inWin(closed)) continue; // closed in another sprint
         reasons.push("closed");
-      } else if (!inWin(due) && !inWin(created)) {
+      } else if (!inWin(due) && !inWin(created) && !plannedIn) {
         continue;
       }
       if (inWin(due)) reasons.push("due");
       if (inWin(created)) reasons.push("logged");
+      if (plannedIn) reasons.push("planned");
     } else {
       if (inWin(due)) reasons.push("due");
       if (inWin(created)) reasons.push("logged");
+      if (plannedIn) reasons.push("planned");
       if (isCurrent) {
         if (due && dayNum(due) < s) reasons.push("carried");
         if (ACTIVE_RE.test(rules.statusText(card))) reasons.push("active");
@@ -184,6 +192,7 @@ const REASON_LABEL: Record<SprintReason, string> = {
   closed: "closed",
   due: "due",
   logged: "logged",
+  planned: "planned",
   carried: "carried over",
   active: "in progress",
 };
@@ -360,6 +369,7 @@ function renderSprintCard(list: HTMLElement, en: SprintEntry, ctx: SprintCtx): v
       r === "closed" ? parseDate(card.props[TASK_CLOSED])
       : r === "due" || r === "carried" ? parseDate(card.props[TASK_DUE])
       : r === "logged" ? parseDate(card.props[TASK_CREATED])
+      : r === "planned" ? parseDate(plannedDays(card).pop())
       : null;
     if (d) text += ` ${shortDate(d)}`;
     t.setText(text);

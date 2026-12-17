@@ -26,6 +26,7 @@ import {
   QUEST_TYPE,
   TASK_CREATED,
   TASK_DUE,
+  TASK_PLANNED,
   TimelineLayout,
   TimelineZoom,
   UNCATEGORIZED,
@@ -54,6 +55,7 @@ import { BoardSettingsModal } from "./modals/board-settings";
 import { confirmDialog, promptDate, promptText } from "./modals/prompt";
 import { renderJourney } from "./journey";
 import { renderSprint } from "./sprint";
+import { plannedDays, renderDaily, withPlanned } from "./daily";
 import { isTouch, onHold, onLongPress } from "./touch";
 import {
   applyQuestStatus,
@@ -61,6 +63,7 @@ import {
   ensureParkedStatus,
   newTaskStatus,
   questStatusOf,
+  doneStatus,
   isBacklog,
   isAbandoned,
   isArchived,
@@ -101,6 +104,8 @@ export class KanbanView extends TextFileView {
   /** path -> Due date (or null = cleared), applied during render while the
    *  frontmatter write from a timeline drag is still in flight. */
   private pendingDue = new Map<string, string | null>();
+  /** path -> Planned days, applied during render while a Daily-view write is in flight. */
+  private pendingPlanned = new Map<string, string[]>();
   private timeline: TimelineHandle | null = null;
   /** Timeline scroll position, kept across re-renders. */
   private tlScroll: { left: number; top: number } | null = null;
@@ -118,6 +123,8 @@ export class KanbanView extends TextFileView {
   private inheritedPaths = new Map<string, string>();
   /** Sprint view: sprints away from the current one (not saved). */
   private sprintOffset = 0;
+  /** Days away from today shown in the Daily view. */
+  private dailyOffset = 0;
 
   constructor(leaf: WorkspaceLeaf) {
     super(leaf);
@@ -323,6 +330,7 @@ export class KanbanView extends TextFileView {
       const g = this.pendingGroup.get(card.path);
       if (g !== undefined) card.props[this.config.groupBy] = g === UNCATEGORIZED ? "" : g;
       if (this.pendingDue.has(card.path)) card.props[TASK_DUE] = this.pendingDue.get(card.path) ?? "";
+      if (this.pendingPlanned.has(card.path)) card.props[TASK_PLANNED] = this.pendingPlanned.get(card.path);
     }
     const quests = this.syncQuests();
     applyQuestStatus(this.config, cards, quests);
@@ -334,6 +342,8 @@ export class KanbanView extends TextFileView {
     const shown = this.shownView();
     if (shown === "sprint") {
       this.renderSprintView(root, cards);
+    } else if (shown === "daily") {
+      this.renderDailyView(root, cards, quests);
     } else if (shown === "timeline") {
       this.renderTimelineView(root, cards, quests);
     } else if (shown === "journey") {
@@ -426,6 +436,107 @@ export class KanbanView extends TextFileView {
       cardMenu: (pos, c) => this.buildCardMenu(c, true).showAtPosition(pos),
       setStatus: (c, status) => void this.setTaskStatus(c, status),
       openSettings: () => this.openBoardSettings(),
+    });
+  }
+
+  private renderDailyView(root: HTMLElement, cards: Card[], quests: Quest[]): void {
+    const statusDef = getProperty(this.config, this.config.groupBy);
+    const statusOf = (c: Card) => {
+      const v = c.props[this.config.groupBy];
+      return v === undefined || v === null ? "" : String(Array.isArray(v) ? v[0] ?? "" : v).trim();
+    };
+    // Tree groups follow the board's quest order.
+    const order = (this.config.questColumns ?? []).map((c) => c.id);
+    const rank = (name: string) => {
+      const i = order.indexOf(name);
+      return i < 0 ? Infinity : i;
+    };
+    const sorted = [...quests].sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
+    renderDaily(root, {
+      config: this.config,
+      cards,
+      quests: sorted,
+      offset: this.dailyOffset,
+      setOffset: (n) => {
+        this.dailyOffset = n;
+        this.render();
+      },
+      statuses: (statusDef?.options ?? []).map((o) => ({ name: o.name, color: o.color })),
+      statusText: statusOf,
+      statusColor: (c) => statusDef?.options?.find((o) => o.name === statusOf(c))?.color,
+      questColor: (name) => this.config.questColumns?.find((c) => c.id === name)?.color,
+      isDone: (c) => isDone(this.config, c),
+      isAbandoned: (c) => isAbandoned(this.config, c),
+      isArchived: (c) => isArchived(this.config, c),
+      isParked: (c) => isParked(this.config, c),
+      isRadiant: (c) => !!c.quest && this.radiantQuests.has(c.quest),
+      plan: (list, iso, index) => void this.planDay(list, iso, true, index),
+      unplan: (c, iso) => void this.planDay([c], iso, false),
+      reorder: (path, iso, index) => {
+        this.placeInDay(iso, [path], index);
+        this.commit();
+      },
+      setStatus: (c, status) => void this.setTaskStatus(c, status),
+      toggleDone: (c) => {
+        const target = isDone(this.config, c) ? resumeStatus(this.config) : doneStatus(this.config);
+        if (!target) {
+          new Notice("This board has no Done status.");
+          return;
+        }
+        void this.setTaskStatus(c, target);
+      },
+      toggleQuest: (key) => {
+        const set = new Set(this.config.dailyCollapsed ?? []);
+        if (set.has(key)) set.delete(key);
+        else set.add(key);
+        this.config.dailyCollapsed = [...set];
+        this.commit();
+      },
+      setShowDone: (on) => {
+        this.config.dailyShowDone = on;
+        this.commit();
+      },
+      openCard: (c) => new CardModal(this.app, this.config, c.file, () => this.commit()).open(),
+      cardMenu: (pos, c) => this.buildCardMenu(c, true).showAtPosition(pos),
+      refresh: () => this.render(),
+    });
+  }
+
+  /** Put `paths` at `index` in a day's saved order (dropping them from where they were). */
+  private placeInDay(iso: string, paths: string[], index?: number): void {
+    const all = (this.config.dailyOrder ??= {});
+    const list = (all[iso] ?? []).filter((p) => !paths.includes(p));
+    const at = index === undefined ? list.length : Math.max(0, Math.min(index, list.length));
+    list.splice(at, 0, ...paths);
+    all[iso] = list;
+    // Only recent days need an order; the notes' Planned lists keep the history.
+    const cutoff = toISO(new Date(Date.now() - 60 * 86400000));
+    for (const k of Object.keys(all)) if (k < cutoff) delete all[k];
+  }
+
+  /**
+   * Add `cards` to (or take them off) the plan for `iso`: the day goes into /
+   * out of each note's Planned list. Repaints at once, then writes.
+   */
+  private async planDay(cards: Card[], iso: string, on: boolean, index?: number): Promise<void> {
+    if (!cards.length) return;
+    return this.track(on ? "Plan day" : "Unplan task", async (tx) => {
+      for (const c of cards) this.pendingPlanned.set(c.path, withPlanned(plannedDays(c), iso, on));
+      if (on) this.placeInDay(iso, cards.map((c) => c.path), index);
+      else {
+        const list = this.config.dailyOrder?.[iso];
+        if (list) this.config.dailyOrder![iso] = list.filter((p) => !cards.some((c) => c.path === p));
+      }
+      this.commit();
+      try {
+        for (const c of cards) {
+          const days = this.pendingPlanned.get(c.path) ?? [];
+          await tx.frontmatter(c.file);
+          await writeProp(this.app, c.file, TASK_PLANNED, days.length ? days : "");
+        }
+      } finally {
+        for (const c of cards) this.pendingPlanned.delete(c.path);
+      }
     });
   }
 

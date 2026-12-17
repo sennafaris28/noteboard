@@ -1,0 +1,405 @@
+import { Menu, setIcon } from "obsidian";
+import { BoardConfig, Card, INBOX, Quest, TASK_DUE, TASK_PLANNED } from "./types";
+import { applyColor } from "./colors";
+import { addDays, dayNum, formatDMY, parseDate, shortDate, toISO, today } from "./dates";
+import { randomIconFor } from "./modals/emoji-picker";
+import { onHold } from "./touch";
+
+type Pos = { x: number; y: number };
+
+// ---- Planned days (pure) ----------------------------------------------------
+
+/** The days (YYYY-MM-DD) a task was planned for, oldest first. */
+export function plannedDays(card: Card): string[] {
+  const v = card.props[TASK_PLANNED];
+  const list = Array.isArray(v) ? v : v === undefined || v === null || v === "" ? [] : [v];
+  const out = new Set<string>();
+  for (const x of list) {
+    const d = parseDate(x);
+    if (d) out.add(toISO(d));
+  }
+  return [...out].sort();
+}
+
+export function isPlannedOn(card: Card, iso: string): boolean {
+  return plannedDays(card).includes(iso);
+}
+
+/** `days` with `iso` added (or removed), sorted and de-duplicated. */
+export function withPlanned(days: string[], iso: string, on: boolean): string[] {
+  const set = new Set(days);
+  if (on) set.add(iso);
+  else set.delete(iso);
+  return [...set].sort();
+}
+
+/** Tasks planned on `iso`, in the saved order (new ones at the end, by title). */
+export function dayPlan(cards: Card[], iso: string, order: string[] = []): Card[] {
+  const planned = cards.filter((c) => isPlannedOn(c, iso));
+  const rank = new Map(order.map((p, i) => [p, i]));
+  return planned.sort(
+    (a, b) =>
+      (rank.get(a.path) ?? Infinity) - (rank.get(b.path) ?? Infinity) || a.title.localeCompare(b.title)
+  );
+}
+
+// ---- Rendering --------------------------------------------------------------
+
+/** Everything the daily view needs from the board view. */
+export interface DailyCtx {
+  config: BoardConfig;
+  cards: Card[];
+  /** Quests in board order (the tree's groups); "No quest" comes last. */
+  quests: Quest[];
+  /** Days away from today (0 = today). */
+  offset: number;
+  setOffset(offset: number): void;
+  statuses: { name: string; color: string }[];
+  statusText(card: Card): string;
+  statusColor(card: Card): string | undefined;
+  questColor(name: string): string | undefined;
+  isDone(card: Card): boolean;
+  isAbandoned(card: Card): boolean;
+  isArchived(card: Card): boolean;
+  isParked(card: Card): boolean;
+  isRadiant(card: Card): boolean;
+  /** Add `cards` to the plan of `iso` (at `index` in the list, else the end). */
+  plan(cards: Card[], iso: string, index?: number): void;
+  unplan(card: Card, iso: string): void;
+  /** Move an already-planned task within the day's list. */
+  reorder(path: string, iso: string, index: number): void;
+  setStatus(card: Card, status: string): void;
+  /** Tick → Done; untick → back to an open status. */
+  toggleDone(card: Card): void;
+  toggleQuest(key: string): void;
+  setShowDone(on: boolean): void;
+  openCard(card: Card): void;
+  cardMenu(pos: Pos, card: Card): void;
+  /** Re-render without changing anything (UI-only state changed). */
+  refresh(): void;
+}
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** Task being dragged: from the tree (`fromDay` null) or within the day list. */
+let drag: { card: Card; fromDay: boolean } | null = null;
+/** Tree filter text — survives re-renders while you type. */
+let filterText = "";
+
+export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
+  const now = today();
+  const day = addDays(now, ctx.offset);
+  const iso = toISO(day);
+  const yesterday = toISO(addDays(day, -1));
+  const plan = dayPlan(ctx.cards, iso, ctx.config.dailyOrder?.[iso]);
+  const closed = (c: Card) => ctx.isDone(c) || ctx.isAbandoned(c);
+
+  const wrap = root.createDiv({ cls: "nk-daily" });
+
+  // ---- Header: the day, navigation, a small tally
+  const head = wrap.createDiv({ cls: "nk-dy-head" });
+  const nav = head.createDiv({ cls: "nk-sp-nav" });
+  const prev = nav.createDiv({ cls: "nk-icon-btn", attr: { "aria-label": "Previous day" } });
+  setIcon(prev, "chevron-left");
+  prev.addEventListener("click", () => ctx.setOffset(ctx.offset - 1));
+  const title = nav.createDiv({ cls: "nk-sp-title" });
+  title.createSpan({ cls: "nk-sp-name", text: WEEKDAYS[day.getDay()] });
+  title.createSpan({ cls: "nk-sp-dates", text: formatDMY(day) });
+  const next = nav.createDiv({ cls: "nk-icon-btn", attr: { "aria-label": "Next day" } });
+  setIcon(next, "chevron-right");
+  next.addEventListener("click", () => ctx.setOffset(ctx.offset + 1));
+  if (ctx.offset === 0) {
+    nav.createSpan({ cls: "nk-sp-badge", text: "Today" });
+  } else {
+    nav.createSpan({
+      cls: "nk-dy-rel",
+      text: ctx.offset === 1 ? "tomorrow" : ctx.offset === -1 ? "yesterday" : ctx.offset > 0 ? `in ${ctx.offset} days` : `${-ctx.offset} days ago`,
+    });
+    const back = nav.createDiv({ cls: "nk-seg-solo", text: "Today" });
+    back.addEventListener("click", () => ctx.setOffset(0));
+  }
+  if (plan.length) {
+    const doneN = plan.filter((c) => ctx.isDone(c)).length;
+    const stats = head.createDiv({ cls: "nk-sp-stats" });
+    const stat = (label: string, value: string) => {
+      const s = stats.createDiv({ cls: "nk-sp-stat" });
+      s.createDiv({ cls: "nk-sp-stat-val", text: value });
+      s.createDiv({ cls: "nk-sp-stat-label", text: label });
+    };
+    stat("done", `${doneN}/${plan.length}`);
+    const openN = plan.filter((c) => !closed(c)).length;
+    if (openN) stat("to go", String(openN));
+  }
+
+  const body = wrap.createDiv({ cls: "nk-dy-body" });
+
+  // ---- Left: every task, grouped by quest
+  const tree = body.createDiv({ cls: "nk-dy-tree" });
+  const tools = tree.createDiv({ cls: "nk-dy-tools" });
+  const search = tools.createEl("input", {
+    cls: "nk-dy-filter",
+    attr: { type: "search", placeholder: "Filter tasks…" },
+  });
+  search.value = filterText;
+  const showDone = !!ctx.config.dailyShowDone;
+  const doneBtn = tools.createEl("button", { cls: "nk-dy-showdone" });
+  doneBtn.toggleClass("is-on", showDone);
+  setIcon(doneBtn.createSpan({ cls: "nk-jr-donetoggle-icon" }), showDone ? "eye" : "eye-off");
+  doneBtn.createSpan({ text: "Done" });
+  doneBtn.setAttr("aria-label", showDone ? "Hide done tasks" : "Show done tasks");
+  doneBtn.addEventListener("click", () => ctx.setShowDone(!showDone));
+
+  const groups = tree.createDiv({ cls: "nk-dy-groups" });
+  const collapsed = new Set(ctx.config.dailyCollapsed ?? []);
+  const keys = [...ctx.quests.map((q) => q.name), INBOX];
+  const inTree = (c: Card) => !ctx.isArchived(c) && (showDone || !closed(c));
+  const planned = new Set(plan.map((c) => c.path));
+
+  for (const key of keys) {
+    const tasks = ctx.cards
+      .filter((c) => (c.quest ?? INBOX) === key && inTree(c))
+      .sort((a, b) => Number(closed(a)) - Number(closed(b)) || a.title.localeCompare(b.title));
+    if (!tasks.length) continue;
+    const quest = ctx.quests.find((q) => q.name === key);
+    const group = groups.createDiv({ cls: "nk-dy-group" });
+    const isCollapsed = collapsed.has(key);
+    group.toggleClass("is-collapsed", isCollapsed);
+    const gh = group.createDiv({ cls: "nk-dy-ghead" });
+    setIcon(gh.createSpan({ cls: "nk-dy-chev" }), isCollapsed ? "chevron-right" : "chevron-down");
+    if (quest) {
+      const qi = typeof quest.props.icon === "string" ? quest.props.icon.trim() : "";
+      gh.createSpan({ cls: "nk-jr-qicon", text: qi || randomIconFor(quest.folderPath) });
+    }
+    const pill = gh.createSpan({ cls: "nk-col-pill", text: quest ? key : "No quest" });
+    applyColor(pill, (quest && ctx.questColor(key)) ?? "default");
+    if (quest?.radiant) gh.createSpan({ cls: "nk-jr-radiant", text: "∞" });
+    gh.createSpan({ cls: "nk-col-count", text: String(tasks.length) });
+    gh.addEventListener("click", () => ctx.toggleQuest(key));
+
+    const list = group.createDiv({ cls: "nk-dy-gtasks" });
+    for (const c of tasks) {
+      const row = list.createDiv({ cls: "nk-dy-trow" });
+      row.setAttr("data-search", `${c.title} ${key === INBOX ? "" : key} ${ctx.statusText(c)}`.toLowerCase());
+      row.toggleClass("is-closed", closed(c));
+      row.toggleClass("is-planned", planned.has(c.path));
+      const dot = row.createSpan({ cls: "nk-dy-dot" });
+      applyColor(dot, ctx.statusColor(c) ?? "default");
+      dot.setAttr("title", ctx.statusText(c) || "No status");
+      const explicit = typeof c.props.icon === "string" ? c.props.icon.trim() : "";
+      const icon = explicit || (ctx.config.randomIcons !== false ? randomIconFor(c.path) : "");
+      if (icon) row.createSpan({ cls: "nk-dy-ticon", text: icon });
+      row.createSpan({ cls: "nk-dy-ttitle", text: c.title });
+      const due = parseDate(c.props[TASK_DUE]);
+      if (due) {
+        const d = row.createSpan({ cls: "nk-dy-tdue", text: shortDate(due) });
+        d.toggleClass("is-overdue", !closed(c) && !ctx.isParked(c) && dayNum(due) < dayNum(now));
+      }
+      const add = row.createDiv({ cls: "nk-dy-add" });
+      if (planned.has(c.path)) {
+        setIcon(add, "check");
+        add.setAttr("aria-label", "Planned — click to take it off");
+        add.addEventListener("click", (e) => {
+          e.stopPropagation();
+          ctx.unplan(c, iso);
+        });
+      } else {
+        setIcon(add, "plus");
+        add.setAttr("aria-label", `Plan for ${ctx.offset === 0 ? "today" : formatDMY(day)}`);
+        add.addEventListener("click", (e) => {
+          e.stopPropagation();
+          ctx.plan([c], iso);
+        });
+      }
+      row.addEventListener("click", () => ctx.openCard(c));
+      row.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        ctx.cardMenu({ x: e.clientX, y: e.clientY }, c);
+      });
+      draggable(row, c, false, (p) => ctx.cardMenu(p, c));
+    }
+  }
+  if (!groups.childElementCount) {
+    groups.createDiv({ cls: "nk-dy-empty", text: "No open tasks on this board." });
+  }
+  const applyFilter = () => {
+    const q = filterText.trim().toLowerCase();
+    groups.findAll(".nk-dy-group").forEach((g) => {
+      let any = false;
+      g.findAll(".nk-dy-trow").forEach((r) => {
+        const hit = !q || (r.getAttr("data-search") ?? "").includes(q);
+        r.toggleClass("is-filtered", !hit);
+        if (hit) any = true;
+      });
+      g.toggleClass("is-filtered", !any);
+      // A filter opens folded quests so matches are visible.
+      g.toggleClass("is-searching", !!q);
+    });
+  };
+  search.addEventListener("input", () => {
+    filterText = search.value;
+    applyFilter();
+  });
+  applyFilter();
+
+  // ---- Right: the day's plan
+  const side = body.createDiv({ cls: "nk-dy-plan" });
+  const sideHead = side.createDiv({ cls: "nk-dy-phead" });
+  sideHead.createSpan({ cls: "nk-dy-ptitle", text: ctx.offset === 0 ? "Today" : formatDMY(day) });
+  sideHead.createSpan({ cls: "nk-col-count", text: String(plan.length) });
+
+  // Yesterday's unfinished plan: offered, never carried over by itself.
+  const leftovers = dayPlan(ctx.cards, yesterday, ctx.config.dailyOrder?.[yesterday]).filter(
+    (c) => !closed(c) && !ctx.isArchived(c) && !planned.has(c.path)
+  );
+  if (leftovers.length) {
+    const strip = side.createDiv({ cls: "nk-dy-leftover" });
+    const top = strip.createDiv({ cls: "nk-dy-lhead" });
+    setIcon(top.createSpan({ cls: "nk-dy-licon" }), "corner-down-right");
+    top.createSpan({
+      text: `${leftovers.length} unfinished from ${ctx.offset === 0 ? "yesterday" : formatDMY(addDays(day, -1))}`,
+    });
+    const carry = top.createEl("button", { cls: "nk-dy-carry", text: "Carry over" });
+    carry.addEventListener("click", () => ctx.plan(leftovers, iso));
+    const chips = strip.createDiv({ cls: "nk-dy-lchips" });
+    for (const c of leftovers) {
+      const chip = chips.createSpan({ cls: "nk-dy-lchip", text: c.title });
+      chip.setAttr("title", "Add to this day");
+      setIcon(chip.createSpan({ cls: "nk-dy-licon" }), "plus");
+      chip.addEventListener("click", () => ctx.plan([c], iso));
+    }
+  }
+
+  const listEl = side.createDiv({ cls: "nk-dy-list" });
+  if (!plan.length) {
+    listEl.createDiv({
+      cls: "nk-dy-drophint",
+      text: "Drag tasks here, or tap ＋ next to a task, to plan the day.",
+    });
+  }
+  plan.forEach((c) => {
+    const item = listEl.createDiv({ cls: "nk-dy-item" });
+    item.setAttr("data-path", c.path);
+    item.toggleClass("is-done", ctx.isDone(c));
+    item.toggleClass("is-abandoned", ctx.isAbandoned(c));
+    item.toggleClass("is-parked", ctx.isParked(c));
+
+    const box = item.createDiv({ cls: "nk-dy-check" });
+    box.toggleClass("is-on", ctx.isDone(c));
+    if (ctx.isDone(c)) setIcon(box, "check");
+    box.setAttr("aria-label", ctx.isDone(c) ? "Mark not done" : "Mark done");
+    box.addEventListener("click", (e) => {
+      e.stopPropagation();
+      ctx.toggleDone(c);
+    });
+
+    const main = item.createDiv({ cls: "nk-dy-imain" });
+    const t = main.createDiv({ cls: "nk-dy-ititle" });
+    const explicit = typeof c.props.icon === "string" ? c.props.icon.trim() : "";
+    const icon = explicit || (ctx.config.randomIcons !== false ? randomIconFor(c.path) : "");
+    if (icon) t.createSpan({ cls: "nk-dy-ticon", text: icon });
+    t.createSpan({ text: c.title });
+    const meta = main.createDiv({ cls: "nk-dy-imeta" });
+    const q = meta.createSpan({ cls: "nk-chip nk-sp-quest" });
+    applyColor(q, c.quest ? ctx.questColor(c.quest) ?? "default" : "default");
+    q.setText(c.quest ?? "No quest");
+    if (c.quest && ctx.isRadiant(c)) q.prepend("∞ ");
+    const st = meta.createSpan({ cls: "nk-chip nk-dy-status", text: ctx.statusText(c) || "No status" });
+    applyColor(st, ctx.statusColor(c) ?? "default");
+    st.setAttr("title", "Change status");
+    st.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const menu = new Menu();
+      for (const s of ctx.statuses) {
+        menu.addItem((i) =>
+          i
+            .setTitle(s.name)
+            .setChecked(s.name === ctx.statusText(c))
+            .onClick(() => ctx.setStatus(c, s.name))
+        );
+      }
+      menu.showAtMouseEvent(e);
+    });
+    const due = parseDate(c.props[TASK_DUE]);
+    if (due) {
+      const d = meta.createSpan({ cls: "nk-dy-tdue", text: `due ${shortDate(due)}` });
+      d.toggleClass("is-overdue", !closed(c) && !ctx.isParked(c) && dayNum(due) < dayNum(now));
+    }
+    const streak = plannedDays(c).filter((d) => d < iso).length;
+    if (streak) {
+      meta.createSpan({
+        cls: "nk-dy-streak",
+        text: `day ${streak + 1}`,
+        attr: { title: `Also planned on ${streak} earlier day${streak > 1 ? "s" : ""}` },
+      });
+    }
+
+    const remove = item.createDiv({ cls: "nk-icon-btn nk-sm nk-dy-remove" });
+    setIcon(remove, "x");
+    remove.setAttr("aria-label", "Take off this day (the task stays)");
+    remove.addEventListener("click", (e) => {
+      e.stopPropagation();
+      ctx.unplan(c, iso);
+    });
+
+    item.addEventListener("click", () => ctx.openCard(c));
+    item.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      ctx.cardMenu({ x: e.clientX, y: e.clientY }, c);
+    });
+    draggable(item, c, true, (p) => ctx.cardMenu(p, c));
+  });
+
+  // Drop: from the tree → plan it; within the list → reorder.
+  const indexAt = (y: number) => {
+    const items = listEl.findAll(".nk-dy-item").filter((el) => el.getAttr("data-path") !== drag?.card.path);
+    const i = items.findIndex((el) => {
+      const r = el.getBoundingClientRect();
+      return y < r.top + r.height / 2;
+    });
+    return { index: i < 0 ? items.length : i, items };
+  };
+  const clearMark = () => listEl.findAll(".nk-dy-dropline").forEach((n) => n.remove());
+  side.addEventListener("dragover", (e) => {
+    if (!drag) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+    side.addClass("is-drop-target");
+    clearMark();
+    const { index, items } = indexAt(e.clientY);
+    const line = createDiv({ cls: "nk-dy-dropline" });
+    if (index < items.length) listEl.insertBefore(line, items[index]);
+    else listEl.appendChild(line);
+  });
+  side.addEventListener("dragleave", (e) => {
+    if (!side.contains(e.relatedTarget as Node)) {
+      side.removeClass("is-drop-target");
+      clearMark();
+    }
+  });
+  side.addEventListener("drop", (e) => {
+    side.removeClass("is-drop-target");
+    if (!drag) return;
+    e.preventDefault();
+    const { index } = indexAt(e.clientY);
+    clearMark();
+    const d = drag;
+    drag = null;
+    if (d.fromDay || planned.has(d.card.path)) ctx.reorder(d.card.path, iso, index);
+    else ctx.plan([d.card], iso, index);
+  });
+}
+
+function draggable(el: HTMLElement, card: Card, fromDay: boolean, menu?: (p: Pos) => void): void {
+  el.setAttr("draggable", "true");
+  el.addEventListener("dragstart", (e) => {
+    drag = { card, fromDay };
+    el.addClass("is-dragging");
+    e.dataTransfer?.setData("text/plain", card.path);
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+  });
+  el.addEventListener("dragend", () => {
+    drag = null;
+    el.removeClass("is-dragging");
+  });
+  onHold(el, { drag: true, menu });
+}

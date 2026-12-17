@@ -168,3 +168,8 @@ export function applyQuestStatus(config: BoardConfig, cards: Card[], quests: Que
     c.props[config.groupBy] = s;
   }
 }
+
+/** The board's Done option name (e.g. "Done", "Complete"), or "". */
+export function doneStatus(config: BoardConfig): string {
+  return statusOptions(config).find((o) => DONE_RE.test(o)) ?? "";
+}

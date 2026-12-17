@@ -13,6 +13,7 @@ import { applyColor } from "./colors";
 import { MONTHS, addDays, dayNum, parseDate, shortDate, toISO, today } from "./dates";
 import { randomIconFor } from "./modals/emoji-picker";
 import { isTouch, onHold, onLongPress } from "./touch";
+import { plannedDays } from "./daily";
 
 type Pos = { x: number; y: number };
 
@@ -114,6 +115,7 @@ export function renderTimeline(root: HTMLElement, ctx: TimelineCtx): TimelineHan
   for (const c of ctx.cards) {
     const d = dueOf(c);
     if (d) stamps.push(d.getTime());
+    for (const p of plannedDays(c)) stamps.push(parseDate(p)!.getTime());
   }
   let start = addDays(new Date(Math.min(...stamps)), -PAD_DAYS[zoom]);
   const end = addDays(new Date(Math.max(...stamps)), PAD_DAYS[zoom]);
@@ -521,7 +523,18 @@ export function renderTimeline(root: HTMLElement, ctx: TimelineCtx): TimelineHan
       const r = makeRow(block, "nk-tl-taskrow", taskH);
       r.rowEl.setAttr("data-search", searchText(c));
       const pill = taskPill(r.label, c, d, "nk-tl-task");
-      if (!d) pill.createSpan({ cls: "nk-tl-nodate", text: "no date" });
+      // Days it was planned in the Daily view: small ticks along the row.
+      const plan = plannedDays(c);
+      for (const p of plan) {
+        const pd = parseDate(p)!;
+        const tick = r.track.createDiv({ cls: "nk-tl-planned" });
+        tick.toggleClass("is-today", dayNum(pd) === dayNum(now));
+        tick.style.left = `${xOf(pd)}px`;
+        tick.style.top = `${taskH / 2}px`;
+        tick.style.width = `${Math.max(4, ppd - 2)}px`;
+        tick.setAttr("title", `Planned ${shortDate(pd)}`);
+      }
+      if (!d) pill.createSpan({ cls: "nk-tl-nodate", text: plan.length ? "planned" : "no date" });
       if (d) {
         diamond(r.track, c, d, xOf(d), taskH / 2);
         const dl = r.track.createDiv({ cls: "nk-tl-dlabel", text: shortDate(d) });

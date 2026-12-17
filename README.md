@@ -8,7 +8,7 @@ linkable and syncable like any other note.
 
 ## Views
 
-Switch with **Board · Journey · Timeline · Sprint** in the toolbar. Views you don't use can be
+Switch with **Board · Journey · Timeline · Sprint · Daily** in the toolbar. Views you don't use can be
 **archived** in Board settings → Views: they leave the switcher (nothing is deleted) and you can turn
 them back on any time. With one view left, the switcher disappears.
 
@@ -22,15 +22,23 @@ them back on any time. With one view left, the switcher disappears.
   button and the lane scrollbar.
 - **Timeline** — one shared date axis, one row per quest (Start → Target, 🏁 at the end), tasks placed by
   their `Due` date. *Rows* or *Weeks* layout, week/month/quarter zoom, a Today marker, resizable quest
-  pane. Drag a task to reschedule it; double-click to add one on a date.
+  pane. Drag a task to reschedule it; double-click to add one on a date. In *Rows* layout, days a task
+  was planned in **Daily** show as small ticks on its row (today's in the accent colour).
 - **Sprint** — one sprint at a time (two weeks by default), filled from dates with no planning step.
   A task is in a sprint if it was **closed** in it (`Closed`), is **due** in it, or was **logged** in it
-  (`Created`). The current sprint also holds open tasks that are **in progress** or **carried over**
+  (`Created`), or was **planned** for a day in it from **Daily**. The current sprint also holds open tasks that are **in progress** or **carried over**
   (overdue from an earlier sprint). Columns are statuses, so drag a card to change its status.
   The header shows the sprint number and dates, days left, done/open/carried-over/logged counts,
   the share of ad-hoc work (tasks in radiant quests) and, if the board has an `Entity` field, a count per
   entity. ◀ ▶ step through past and future sprints. Set a known sprint's first day, its number and the
   sprint length in **Board settings → Sprints** to line up with your team.
+- **Daily** — today's date on top and ◀ ▶ to step through days. On the left, every task in a tree
+  grouped by quest (filter box, collapsible quests, an eye toggle for done tasks). Drag tasks into the
+  **Today** list on the right, or tap ＋. In the list: tick the checkbox to mark a task done, click the
+  status chip to pick any status, drag to reorder, ✕ to take it off the day (the task stays). Yesterday's
+  unfinished tasks show in a strip with **Carry over**; nothing moves on its own. Planned days are stored
+  in each note as a `Planned` list (`Planned: [2026-12-16, 2026-12-17]`), so `Due` is never touched.
+  Only the order of each day's list lives in the board file (last 60 days).
 
 ## Quests
 
