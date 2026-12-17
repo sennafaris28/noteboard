@@ -55,7 +55,7 @@ import { BoardSettingsModal } from "./modals/board-settings";
 import { confirmDialog, promptDate, promptText } from "./modals/prompt";
 import { renderJourney } from "./journey";
 import { renderSprint } from "./sprint";
-import { plannedDays, renderDaily, withPlanned } from "./daily";
+import { dayPlan, plannedDays, renderDaily, withPlanned } from "./daily";
 import { isTouch, onHold, onLongPress } from "./touch";
 import {
   applyQuestStatus,
@@ -453,6 +453,10 @@ export class KanbanView extends TextFileView {
       return i < 0 ? Infinity : i;
     };
     const sorted = [...quests].sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
+    // Saved order = the day's full list as shown, so any task can be a drop target.
+    const seedOrder = (iso: string) => {
+      (this.config.dailyOrder ??= {})[iso] = dayPlan(cards, iso, this.config.dailyOrder[iso]).map((c) => c.path);
+    };
     renderDaily(root, {
       config: this.config,
       cards,
@@ -471,10 +475,14 @@ export class KanbanView extends TextFileView {
       isArchived: (c) => isArchived(this.config, c),
       isParked: (c) => isParked(this.config, c),
       isRadiant: (c) => !!c.quest && this.radiantQuests.has(c.quest),
-      plan: (list, iso, index) => void this.planDay(list, iso, true, index),
+      plan: (list, iso, before) => {
+        seedOrder(iso);
+        void this.planDay(list, iso, true, before);
+      },
       unplan: (c, iso) => void this.planDay([c], iso, false),
-      reorder: (path, iso, index) => {
-        this.placeInDay(iso, [path], index);
+      reorder: (path, iso, before) => {
+        seedOrder(iso);
+        this.placeInDay(iso, [path], before);
         this.commit();
       },
       setStatus: (c, status) => void this.setTaskStatus(c, status),
@@ -504,11 +512,12 @@ export class KanbanView extends TextFileView {
     });
   }
 
-  /** Put `paths` at `index` in a day's saved order (dropping them from where they were). */
-  private placeInDay(iso: string, paths: string[], index?: number): void {
+  /** Put `paths` just before `before` in a day's saved order (else at the end), dropping them from where they were. */
+  private placeInDay(iso: string, paths: string[], before?: string | null): void {
     const all = (this.config.dailyOrder ??= {});
     const list = (all[iso] ?? []).filter((p) => !paths.includes(p));
-    const at = index === undefined ? list.length : Math.max(0, Math.min(index, list.length));
+    const i = before ? list.indexOf(before) : -1;
+    const at = i < 0 ? list.length : i;
     list.splice(at, 0, ...paths);
     all[iso] = list;
     // Only recent days need an order; the notes' Planned lists keep the history.
@@ -520,11 +529,11 @@ export class KanbanView extends TextFileView {
    * Add `cards` to (or take them off) the plan for `iso`: the day goes into /
    * out of each note's Planned list. Repaints at once, then writes.
    */
-  private async planDay(cards: Card[], iso: string, on: boolean, index?: number): Promise<void> {
+  private async planDay(cards: Card[], iso: string, on: boolean, before?: string | null): Promise<void> {
     if (!cards.length) return;
     return this.track(on ? "Plan day" : "Unplan task", async (tx) => {
       for (const c of cards) this.pendingPlanned.set(c.path, withPlanned(plannedDays(c), iso, on));
-      if (on) this.placeInDay(iso, cards.map((c) => c.path), index);
+      if (on) this.placeInDay(iso, cards.map((c) => c.path), before);
       else {
         const list = this.config.dailyOrder?.[iso];
         if (list) this.config.dailyOrder![iso] = list.filter((p) => !cards.some((c) => c.path === p));

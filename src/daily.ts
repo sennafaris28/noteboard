@@ -63,11 +63,11 @@ export interface DailyCtx {
   isArchived(card: Card): boolean;
   isParked(card: Card): boolean;
   isRadiant(card: Card): boolean;
-  /** Add `cards` to the plan of `iso` (at `index` in the list, else the end). */
-  plan(cards: Card[], iso: string, index?: number): void;
+  /** Add `cards` to the plan of `iso` (just before task path `before`, else at the end). */
+  plan(cards: Card[], iso: string, before?: string | null): void;
   unplan(card: Card, iso: string): void;
   /** Move an already-planned task within the day's list. */
-  reorder(path: string, iso: string, index: number): void;
+  reorder(path: string, iso: string, before: string | null): void;
   setStatus(card: Card, status: string): void;
   /** Tick → Done; untick → back to an open status. */
   toggleDone(card: Card): void;
@@ -95,6 +95,8 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
   const yesterday = toISO(addDays(day, -1));
   const plan = dayPlan(ctx.cards, iso, ctx.config.dailyOrder?.[iso]);
   const closed = (c: Card) => ctx.isDone(c) || ctx.isAbandoned(c);
+  // Finished tasks sink below the open ones (each keeps its own order).
+  const shown = [...plan.filter((c) => !closed(c)), ...plan.filter(closed)];
 
   const wrap = root.createDiv({ cls: "nk-daily" });
 
@@ -278,7 +280,7 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
       text: "Drag tasks here, or tap ＋ next to a task, to plan the day.",
     });
   }
-  plan.forEach((c) => {
+  shown.forEach((c) => {
     const item = listEl.createDiv({ cls: "nk-dy-item" });
     item.setAttr("data-path", c.path);
     item.toggleClass("is-done", ctx.isDone(c));
@@ -403,12 +405,13 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
     side.removeClass("is-drop-target");
     if (!drag) return;
     e.preventDefault();
-    const { index } = indexAt(e.clientY);
+    const { index, items } = indexAt(e.clientY);
+    const before = items[index]?.getAttr("data-path") ?? null;
     clearMark();
     const d = drag;
     drag = null;
-    if (d.fromDay || planned.has(d.card.path)) ctx.reorder(d.card.path, iso, index);
-    else ctx.plan([d.card], iso, index);
+    if (d.fromDay || planned.has(d.card.path)) ctx.reorder(d.card.path, iso, before);
+    else ctx.plan([d.card], iso, before);
   });
 }
 
