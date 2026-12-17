@@ -3,6 +3,7 @@
 // are local Date objects.
 
 import { App, Scope, setIcon } from "obsidian";
+import { withIcon } from "./icons";
 import { addDays, dayNum, formatDMY, today } from "./dates";
 
 const MONTH_NAMES = [
@@ -110,11 +111,11 @@ export class CalendarPopover {
     this.grid = this.el.createDiv({ cls: "nk-cal-grid" });
 
     const foot = this.el.createDiv({ cls: "nk-cal-foot" });
-    foot.createEl("button", { cls: "nk-cal-btn", text: "Clear" }).addEventListener("click", () => {
+    withIcon(foot.createEl("button", { cls: "nk-cal-btn", text: "Clear" }), "eraser").addEventListener("click", () => {
       this.o.onPick(null);
       this.close();
     });
-    foot.createEl("button", { cls: "nk-cal-btn mod-cta", text: "Today" }).addEventListener("click", () =>
+    withIcon(foot.createEl("button", { cls: "nk-cal-btn mod-cta", text: "Today" }), "calendar-check").addEventListener("click", () =>
       this.pick(today())
     );
   }

@@ -1,4 +1,5 @@
 import { NkModal } from "./base";
+import { iconBtn } from "../icons";
 import { App, Modal, Setting } from "obsidian";
 import { dateField } from "../dateinput";
 
@@ -47,17 +48,8 @@ class PromptModal extends NkModal {
     setting.settingEl.addClass("nk-prompt-row");
 
     new Setting(contentEl)
-      .addButton((b) =>
-        b
-          .setButtonText("Cancel")
-          .onClick(() => this.finish(null))
-      )
-      .addButton((b) =>
-        b
-          .setButtonText("OK")
-          .setCta()
-          .onClick(() => this.finish(value))
-      );
+      .addButton((b) => iconBtn(b.setButtonText("Cancel").onClick(() => this.finish(null)), "x"))
+      .addButton((b) => iconBtn(b.setButtonText("OK").setCta().onClick(() => this.finish(value)), "check"));
   }
 
   private finish(value: string | null): void {
@@ -103,9 +95,9 @@ class DatePromptModal extends NkModal {
     });
 
     new Setting(this.contentEl)
-      .addButton((b) => b.setButtonText("Clear").onClick(() => this.finish("")))
-      .addButton((b) => b.setButtonText("Cancel").onClick(() => this.finish(null)))
-      .addButton((b) => b.setButtonText("OK").setCta().onClick(() => this.finish(field.value())));
+      .addButton((b) => iconBtn(b.setButtonText("Clear").onClick(() => this.finish("")), "eraser"))
+      .addButton((b) => iconBtn(b.setButtonText("Cancel").onClick(() => this.finish(null)), "x"))
+      .addButton((b) => iconBtn(b.setButtonText("OK").setCta().onClick(() => this.finish(field.value())), "check"));
   }
 
   private finish(value: string | null): void {
@@ -150,8 +142,8 @@ class ConfirmModal extends NkModal {
     this.titleEl.setText(this.title);
     this.contentEl.createEl("p", { text: this.message });
     new Setting(this.contentEl)
-      .addButton((b) => b.setButtonText("Cancel").onClick(() => this.finish(false)))
-      .addButton((b) => b.setButtonText(this.cta).setWarning().onClick(() => this.finish(true)));
+      .addButton((b) => iconBtn(b.setButtonText("Cancel").onClick(() => this.finish(false)), "x"))
+      .addButton((b) => iconBtn(b.setButtonText(this.cta).setWarning().onClick(() => this.finish(true)), "alert-triangle"));
   }
 
   private finish(ok: boolean): void {

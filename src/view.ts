@@ -10,6 +10,7 @@ import {
   normalizePath,
   setIcon,
 } from "obsidian";
+import { SEG_ICONS, withIcon } from "./icons";
 import {
   BoardConfig,
   Card,
@@ -871,7 +872,7 @@ export class KanbanView extends TextFileView {
           this.commit();
         }
       );
-      const todayBtn = bar.createDiv({ cls: "nk-seg-solo", text: "Today" });
+      const todayBtn = withIcon(bar.createDiv({ cls: "nk-seg-solo", text: "Today" }), "locate-fixed");
       todayBtn.addEventListener("click", () => this.timeline?.scrollToToday());
     }
 
@@ -942,6 +943,8 @@ export class KanbanView extends TextFileView {
     const wrap = parent.createDiv({ cls: "nk-seg" });
     for (const [value, label] of options) {
       const btn = wrap.createDiv({ cls: "nk-seg-btn", text: label });
+      const icon = SEG_ICONS[value];
+      if (icon) withIcon(btn, icon);
       btn.toggleClass("is-active", value === current);
       btn.addEventListener("click", () => {
         if (value !== current) onPick(value);

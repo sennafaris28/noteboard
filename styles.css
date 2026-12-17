@@ -1672,9 +1672,9 @@
   height: 22px;
   padding: 0 9px;
   border-radius: 11px;
-  border: 1px solid var(--background-modifier-border);
-  background: var(--background-secondary);
-  box-shadow: none;
+  border: none;
+  background: var(--nk-raised, var(--background-secondary));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -1686,8 +1686,7 @@
 .nk-jr-donetoggle:hover,
 .nk-jr-donetoggle.is-open {
   color: var(--interactive-accent);
-  border-color: var(--interactive-accent);
-  background: hsla(var(--interactive-accent-hsl), 0.1);
+  background: hsla(var(--interactive-accent-hsl), 0.14);
 }
 .nk-jr-lane.is-drop-target {
   border-radius: 10px;
@@ -2061,11 +2060,11 @@ body {
 .nk-dy-showdone {
   display: inline-flex; align-items: center; gap: 5px;
   font-size: 12px; color: var(--text-muted);
-  background: transparent; box-shadow: none;
-  border: 1px solid var(--background-modifier-border);
+  background: var(--nk-raised, var(--background-secondary)); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  border: none;
   border-radius: 8px; padding: 0 9px; cursor: pointer;
 }
-.nk-dy-showdone.is-on { color: var(--interactive-accent); border-color: var(--interactive-accent); }
+.nk-dy-showdone.is-on { color: var(--interactive-accent); background: hsla(var(--interactive-accent-hsl), 0.14); }
 .nk-dy-groups { flex: 1 1 auto; overflow-y: auto; padding: 2px 6px 10px; }
 .nk-dy-group { margin-bottom: 4px; }
 .nk-dy-group.is-filtered { display: none; }
@@ -2099,13 +2098,15 @@ body {
   flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
   width: 22px; height: 22px; border-radius: 6px; cursor: pointer;
   color: var(--nk-add, var(--interactive-accent));
-  border: 1px solid var(--nk-add-line, var(--background-modifier-border));
-  background: var(--nk-add-box, transparent);
-  opacity: 0.55; transition: opacity 0.1s;
+  border: none;
+  background: var(--nk-add-box, var(--background-secondary));
+  box-shadow: var(--nk-add-shadow, 0 1px 3px rgba(0, 0, 0, 0.3));
+  opacity: 0.55; transition: opacity 0.1s, box-shadow 0.1s, transform 0.1s;
 }
+.nk-dy-add:hover { box-shadow: var(--nk-add-shadow-hover, 0 3px 8px rgba(0, 0, 0, 0.35)); transform: translateY(-1px); }
 .nk-dy-add svg { width: 14px; height: 14px; stroke-width: 2.6px; }
 .nk-dy-trow:hover .nk-dy-add, .nk-touch .nk-dy-add, .nk-dy-trow.is-planned .nk-dy-add { opacity: 1; }
-.nk-dy-trow.is-planned .nk-dy-add { color: var(--text-on-accent); background: var(--interactive-accent); border-color: var(--interactive-accent); }
+.nk-dy-trow.is-planned .nk-dy-add { color: var(--text-on-accent); background: var(--interactive-accent); }
 .nk-dy-empty { padding: 16px; font-size: 13px; color: var(--text-muted); }
 
 /* The day's plan */
@@ -2184,3 +2185,10 @@ body {
 }
 .nk-tl-planned.is-today { background: var(--interactive-accent); }
 .nk-sp-reason.is-planned { color: #fff; background: #6940a5; }
+
+/* ---- Icons in front of button labels (withIcon / iconBtn) ---- */
+.nk-has-icon { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.nk-btn-icon { display: inline-flex; flex: 0 0 auto; }
+.nk-btn-icon svg { width: 14px; height: 14px; stroke-width: 2.2px; }
+.nk-seg-btn .nk-btn-icon { opacity: 0.75; }
+.nk-seg-btn.is-active .nk-btn-icon { opacity: 1; color: var(--interactive-accent); }

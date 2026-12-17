@@ -1,4 +1,5 @@
 import { NkModal } from "./base";
+import { withIcon } from "../icons";
 import { App, Modal } from "obsidian";
 
 /** Frontmatter key used to store a card/page icon (an emoji). */
@@ -183,10 +184,10 @@ export class EmojiPickerModal extends NkModal {
       cls: "nk-emoji-search",
       attr: { type: "text", placeholder: "Filter or paste an emoji…", spellcheck: "false" },
     });
-    const removeBtn = top.createEl("button", {
+    const removeBtn = withIcon(top.createEl("button", {
       cls: "nk-emoji-remove",
       text: "Remove",
-    });
+    }), "x");
     removeBtn.toggleClass("nk-hidden", !this.current);
     removeBtn.addEventListener("click", () => {
       this.onPick("");

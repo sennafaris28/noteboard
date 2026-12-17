@@ -1,4 +1,5 @@
 import { NkModal } from "./base";
+import { iconBtn, withIcon } from "../icons";
 import { App, Notice, Setting, setIcon } from "obsidian";
 import {
   COLOR_KEYS,
@@ -76,7 +77,7 @@ function customPanel(host: HTMLElement, start: string, onPick: (hex: string) => 
     cls: "nk-cp-hexinput",
     attr: { type: "text", spellcheck: "false", maxlength: "7", placeholder: "#8b5cf6" },
   });
-  const use = row.createEl("button", { cls: "mod-cta", text: "Use colour" });
+  const use = withIcon(row.createEl("button", { cls: "mod-cta", text: "Use colour" }), "check");
 
   const render = (fromHsv: boolean, keepInput = false) => {
     if (fromHsv) hex = hsvToHex(hsv);
@@ -186,10 +187,8 @@ export class NewGroupModal extends NkModal {
     this.drawPicker();
 
     new Setting(contentEl)
-      .addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
-      .addButton((b) =>
-        b.setButtonText("Create").setCta().onClick(() => this.submit())
-      );
+      .addButton((b) => iconBtn(b.setButtonText("Cancel").onClick(() => this.close()), "x"))
+      .addButton((b) => iconBtn(b.setButtonText("Create").setCta().onClick(() => this.submit()), "plus"));
   }
 
   private drawPicker(): void {
@@ -284,8 +283,8 @@ export class NewQuestModal extends NkModal {
     this.drawPicker();
 
     new Setting(contentEl)
-      .addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
-      .addButton((b) => b.setButtonText("Create").setCta().onClick(() => this.submit()));
+      .addButton((b) => iconBtn(b.setButtonText("Cancel").onClick(() => this.close()), "x"))
+      .addButton((b) => iconBtn(b.setButtonText("Create").setCta().onClick(() => this.submit()), "plus"));
   }
 
   private drawType(): void {

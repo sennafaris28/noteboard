@@ -1,4 +1,5 @@
 import { setIcon } from "obsidian";
+import { withIcon } from "./icons";
 import { BoardConfig, Card, TASK_CREATED, TASK_DUE } from "./types";
 import { applyColor } from "./colors";
 import { addDays, dayNum, formatDMY, parseDate, shortDate, today } from "./dates";
@@ -232,7 +233,7 @@ export function renderSprint(root: HTMLElement, ctx: SprintCtx): void {
       text: left === 0 ? "last day" : `${left + 1} days left`,
     });
   } else {
-    const back = nav.createDiv({ cls: "nk-seg-solo", text: "This sprint" });
+    const back = withIcon(nav.createDiv({ cls: "nk-seg-solo", text: "This sprint" }), "locate-fixed");
     back.addEventListener("click", () => ctx.setOffset(0));
   }
 

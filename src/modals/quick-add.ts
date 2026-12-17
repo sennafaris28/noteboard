@@ -1,4 +1,5 @@
 import { NkModal } from "./base";
+import { withIcon } from "../icons";
 import { App, Modal, Notice, Setting, TFile } from "obsidian";
 import { BoardConfig, INBOX, PropertyDef, TASK_CREATED, UNCATEGORIZED } from "../types";
 import { createCard, getProperty, questFolderPath } from "../store";
@@ -117,8 +118,14 @@ export class QuickAddModal extends NkModal {
 
     const buttons = new Setting(contentEl).setClass("nk-quickadd-buttons");
     buttons.setDesc("Enter adds · Ctrl/Cmd+Enter adds and opens the note");
-    buttons.addButton((b) => b.setButtonText("Add & open").onClick(() => void this.submit(true)));
-    buttons.addButton((b) => b.setButtonText("Add").setCta().onClick(() => void this.submit(false)));
+    buttons.addButton((b) => {
+      b.setButtonText("Add & open").onClick(() => void this.submit(true));
+      withIcon(b.buttonEl, "file-plus");
+    });
+    buttons.addButton((b) => {
+      b.setButtonText("Add").setCta().onClick(() => void this.submit(false));
+      withIcon(b.buttonEl, "plus");
+    });
 
     // Enter anywhere in the form submits (except in the date field, which commits first).
     contentEl.onkeydown = (e: KeyboardEvent) => {

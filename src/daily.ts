@@ -1,4 +1,5 @@
 import { Menu, setIcon } from "obsidian";
+import { withIcon } from "./icons";
 import { BoardConfig, Card, INBOX, Quest, TASK_DUE, TASK_PLANNED } from "./types";
 import { applyColor } from "./colors";
 import { addDays, dayNum, formatDMY, parseDate, shortDate, toISO, today } from "./dates";
@@ -119,7 +120,7 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
       cls: "nk-dy-rel",
       text: ctx.offset === 1 ? "tomorrow" : ctx.offset === -1 ? "yesterday" : ctx.offset > 0 ? `in ${ctx.offset} days` : `${-ctx.offset} days ago`,
     });
-    const back = nav.createDiv({ cls: "nk-seg-solo", text: "Today" });
+    const back = withIcon(nav.createDiv({ cls: "nk-seg-solo", text: "Today" }), "locate-fixed");
     back.addEventListener("click", () => ctx.setOffset(0));
   }
   if (plan.length) {
@@ -262,7 +263,7 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
     top.createSpan({
       text: `${leftovers.length} unfinished from ${ctx.offset === 0 ? "yesterday" : formatDMY(addDays(day, -1))}`,
     });
-    const carry = top.createEl("button", { cls: "nk-dy-carry", text: "Carry over" });
+    const carry = withIcon(top.createEl("button", { cls: "nk-dy-carry", text: "Carry over" }), "forward");
     carry.addEventListener("click", () => ctx.plan(leftovers, iso));
     const chips = strip.createDiv({ cls: "nk-dy-lchips" });
     for (const c of leftovers) {

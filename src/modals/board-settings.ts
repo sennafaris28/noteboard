@@ -1,4 +1,5 @@
 import { NkModal } from "./base";
+import { iconBtn } from "../icons";
 import { App, Menu, Modal, Notice, Setting, setIcon } from "obsidian";
 import {
   BoardConfig,
@@ -270,7 +271,7 @@ export class BoardSettingsModal extends NkModal {
 
     new Setting(contentEl).addButton((b) =>
       b
-        .setButtonText("+ Add property")
+        .setButtonText("Add property")
         .onClick(async () => {
           const name = await promptText(this.appRef, "New property", "Property name");
           if (!name) return;
@@ -282,6 +283,7 @@ export class BoardSettingsModal extends NkModal {
           this.onChange();
           this.draw();
         })
+        .then((btn) => iconBtn(btn, "plus"))
     );
   }
 
@@ -304,7 +306,7 @@ export class BoardSettingsModal extends NkModal {
 
     if (def.type === "select" || def.type === "multiselect") {
       setting.addButton((b) =>
-        b.setButtonText("Options").onClick(() => this.editOptions(def))
+        iconBtn(b.setButtonText("Options").onClick(() => this.editOptions(def)), "list")
       );
     }
 

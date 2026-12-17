@@ -1,4 +1,5 @@
 import { NkModal } from "./base";
+import { withIcon } from "../icons";
 import {
   App,
   Component,
@@ -372,7 +373,7 @@ export class CardModal extends NkModal {
 
     // --- footer: Delete on the left; Open as note + OK on the right ---
     const footer = contentEl.createDiv({ cls: "nk-card-modal-footer" });
-    const delBtn = footer.createEl("button", { cls: "nk-btn nk-btn-red", text: "Delete" });
+    const delBtn = withIcon(footer.createEl("button", { cls: "nk-btn nk-btn-red", text: "Delete" }), "trash-2");
     delBtn.addEventListener("click", async () => {
       this.dirty = true; // already trashing here; skip the auto-discard path
       await undo.record("Delete card", async (tx) => {
@@ -385,14 +386,14 @@ export class CardModal extends NkModal {
       this.close();
     });
     footer.createDiv({ cls: "nk-card-modal-footer-spacer" });
-    const openBtn = footer.createEl("button", { cls: "nk-btn nk-btn-green", text: "Open as note" });
+    const openBtn = withIcon(footer.createEl("button", { cls: "nk-btn nk-btn-green", text: "Open as note" }), "file-text");
     openBtn.addEventListener("click", async () => {
       this.dirty = true; // opening the note means they want to keep it
       await this.flushBody();
       this.close();
       this.appRef.workspace.getLeaf("tab").openFile(this.file);
     });
-    const okBtn = footer.createEl("button", { cls: "nk-btn nk-btn-blue", text: "OK" });
+    const okBtn = withIcon(footer.createEl("button", { cls: "nk-btn nk-btn-blue", text: "OK" }), "check");
     okBtn.addEventListener("click", async () => {
       await this.flushBody(); // edits autosave; make sure the body is written
       this.close();
