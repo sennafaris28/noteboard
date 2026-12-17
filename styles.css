@@ -2192,3 +2192,19 @@ body {
 .nk-btn-icon svg { width: 14px; height: 14px; stroke-width: 2.2px; }
 .nk-seg-btn .nk-btn-icon { opacity: 0.75; }
 .nk-seg-btn.is-active .nk-btn-icon { opacity: 1; color: var(--interactive-accent); }
+
+/* ---- Highlight by priority (or any select picked in Board settings) ----
+   A soft wash in the option's colour over the card; chips/stripes stay on top. */
+.nk-hl { isolation: isolate; }
+.nk-hl:not(.nk-jr-card) { position: relative; } /* Journey cards are already absolutely placed */
+.nk-hl::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--nk-hl) 11%, transparent);
+  pointer-events: none;
+  z-index: -1;
+}
+.theme-dark .nk-hl::before { background: color-mix(in srgb, var(--nk-hl) 14%, transparent); }
+.nk-hl-chip { font-weight: 600; letter-spacing: 0.02em; }

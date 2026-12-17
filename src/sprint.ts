@@ -2,6 +2,7 @@ import { setIcon } from "obsidian";
 import { withIcon } from "./icons";
 import { BoardConfig, Card, TASK_CREATED, TASK_DUE } from "./types";
 import { applyColor } from "./colors";
+import { applyHighlight } from "./highlight";
 import { addDays, dayNum, formatDMY, parseDate, shortDate, today } from "./dates";
 import { randomIconFor } from "./modals/emoji-picker";
 import { onHold } from "./touch";
@@ -339,6 +340,7 @@ function dueKey(card: Card): number {
 function renderSprintCard(list: HTMLElement, en: SprintEntry, ctx: SprintCtx): void {
   const { card, reasons } = en;
   const el = list.createDiv({ cls: "nk-card nk-sp-card" });
+  if (!ctx.isDone(card) && !ctx.isAbandoned(card)) applyHighlight(el, ctx.config, card);
   el.setAttr("draggable", "true");
   el.setAttr("data-path", card.path);
   el.setAttr(

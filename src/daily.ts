@@ -2,6 +2,7 @@ import { Menu, setIcon } from "obsidian";
 import { withIcon } from "./icons";
 import { BoardConfig, Card, INBOX, Quest, TASK_DUE, TASK_PLANNED } from "./types";
 import { applyColor } from "./colors";
+import { applyHighlight, highlightChip } from "./highlight";
 import { addDays, dayNum, formatDMY, parseDate, shortDate, toISO, today } from "./dates";
 import { randomIconFor } from "./modals/emoji-picker";
 import { onHold } from "./touch";
@@ -283,6 +284,7 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
   }
   shown.forEach((c) => {
     const item = listEl.createDiv({ cls: "nk-dy-item" });
+    if (!closed(c)) applyHighlight(item, ctx.config, c);
     item.setAttr("data-path", c.path);
     item.toggleClass("is-done", ctx.isDone(c));
     item.toggleClass("is-abandoned", ctx.isAbandoned(c));
@@ -310,6 +312,7 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
     if (c.quest && ctx.isRadiant(c)) q.prepend("∞ ");
     const st = meta.createSpan({ cls: "nk-chip nk-dy-status", text: ctx.statusText(c) || "No status" });
     applyColor(st, ctx.statusColor(c) ?? "default");
+    if (!closed(c)) highlightChip(meta, ctx.config, c);
     st.setAttr("title", "Change status");
     st.addEventListener("click", (e) => {
       e.stopPropagation();

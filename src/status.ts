@@ -90,6 +90,11 @@ export function isBacklog(config: BoardConfig, card: Card): boolean {
   return BACKLOG_RE.test(statusOf(config, card));
 }
 
+/** "Not started" (or To do) if the board has it, else "". */
+function notStartedStatus(names: string[]): string {
+  return names.find((n) => /^(not[ -]?started|to[ -]?do)$/i.test(n)) ?? "";
+}
+
 /** Where "Resume" sends a parked task: In progress if the board has it, else the first open status. */
 export function resumeStatus(config: BoardConfig): string {
   const def = config.properties.find((p) => p.name === config.groupBy);
@@ -133,13 +138,13 @@ function statusOptions(config: BoardConfig): string[] {
 }
 
 /**
- * The status a new task starts with: the board's chosen one, else In progress
+ * The status a new task starts with: the board's chosen one, else Not started
  * (if the board has it), else the first open status, else the first option.
  */
 export function newTaskStatus(config: BoardConfig): string {
   const opts = statusOptions(config);
   if (config.newTaskStatus && opts.includes(config.newTaskStatus)) return config.newTaskStatus;
-  return resumeStatus(config) || opts[0] || "";
+  return notStartedStatus(opts) || resumeStatus(config) || opts[0] || "";
 }
 
 /** A quest's own status (its note's group-by property), or "". */

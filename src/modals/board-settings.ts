@@ -1,5 +1,6 @@
 import { NkModal } from "./base";
 import { iconBtn } from "../icons";
+import { highlightProp } from "../highlight";
 import { App, Menu, Modal, Notice, Setting, setIcon } from "obsidian";
 import {
   BoardConfig,
@@ -13,7 +14,7 @@ import {
 } from "../types";
 import { COLOR_KEYS, NOTION_COLORS, applyColor } from "../colors";
 import { promptText } from "./prompt";
-import { NewGroupModal } from "./color-picker";
+import { GroupColorModal, NewGroupModal } from "./color-picker";
 import { dateField } from "../dateinput";
 import { SPRINT_DAYS_DEFAULT } from "../sprint";
 import { newTaskStatus } from "../status";
@@ -79,7 +80,7 @@ export class BoardSettingsModal extends NkModal {
     if (statusOpts.length) {
       new Setting(contentEl)
         .setName("New tasks start as")
-        .setDesc("Status for tasks added from Journey, Timeline, quest columns and Quick add. Auto = In progress if the board has it, else the first open status.")
+        .setDesc("Status for tasks added from Journey, Timeline, quest columns and Quick add. Auto = Not started if the board has it, else the first open status.")
         .addDropdown((d) => {
           d.addOption("", `Auto (${newTaskStatus({ ...this.config, newTaskStatus: undefined })})`);
           for (const o of statusOpts) d.addOption(o, o);
@@ -89,6 +90,27 @@ export class BoardSettingsModal extends NkModal {
               else delete this.config.newTaskStatus;
               this.onChange();
             });
+        });
+    }
+
+    // --- Highlight ---
+    const selects = this.config.properties.filter((p) => p.type === "select" && p.name !== this.config.groupBy);
+    if (selects.length) {
+      new Setting(contentEl)
+        .setName("Highlight cards by")
+        .setDesc("Tints each open card in the colour of this property's option (e.g. Priority: HIGH = red) and shows it as a chip. Auto = a select named Priority.")
+        .addDropdown((d) => {
+          const auto = highlightProp({ ...this.config, highlightBy: undefined });
+          d.addOption("auto", `Auto (${auto?.name ?? "none"})`);
+          d.addOption("", "Off");
+          for (const p of selects) d.addOption(p.name, p.name);
+          const cur = this.config.highlightBy;
+          d.setValue(cur === undefined ? "auto" : selects.some((p) => p.name === cur) ? cur : "");
+          d.onChange((v) => {
+            if (v === "auto") delete this.config.highlightBy;
+            else this.config.highlightBy = v;
+            this.onChange();
+          });
         });
     }
 
@@ -376,22 +398,13 @@ class OptionsModal extends NkModal {
       row.addExtraButton((b) => {
         applyColor(b.extraSettingsEl, opt.color);
         b.extraSettingsEl.addClass("nk-swatch");
-        b.setTooltip(NOTION_COLORS[opt.color]?.label ?? "Color").onClick(() => {
-          const menu = new Menu();
-          for (const key of COLOR_KEYS) {
-            menu.addItem((i) =>
-              i
-                .setTitle(NOTION_COLORS[key].label)
-                .setChecked(opt.color === key)
-                .onClick(() => {
-                  opt.color = key;
-                  this.onChange();
-                  this.draw();
-                })
-            );
-          }
-          const rect = b.extraSettingsEl.getBoundingClientRect();
-          menu.showAtPosition({ x: rect.left, y: rect.bottom });
+        b.setTooltip(NOTION_COLORS[opt.color]?.label ?? opt.color ?? "Color").onClick(() => {
+          // Full picker: palette, named colours and any hex.
+          new GroupColorModal(this.app, opt.color, (c) => {
+            opt.color = c;
+            this.onChange();
+            this.draw();
+          }, `${opt.name || "Option"} colour`).open();
         });
       });
 

@@ -11,6 +11,7 @@ import {
   setIcon,
 } from "obsidian";
 import { SEG_ICONS, withIcon } from "./icons";
+import { applyHighlight, highlightChip, highlightProp } from "./highlight";
 import {
   BoardConfig,
   Card,
@@ -425,6 +426,9 @@ export class KanbanView extends TextFileView {
       isRadiant: (c) => !!c.quest && this.radiantQuests.has(c.quest),
       questColor: (name) => this.config.questColumns?.find((c) => c.id === name)?.color,
       renderProps: (wrap, c) => {
+        const hlProp = highlightProp(this.config);
+        const open = !isDone(this.config, c) && !isAbandoned(this.config, c);
+        if (open && hlProp && !this.config.cardProps.includes(hlProp.name)) highlightChip(wrap, this.config, c);
         for (const name of this.config.cardProps) {
           if (name === this.config.groupBy) continue;
           const def = getProperty(this.config, name);
@@ -1070,6 +1074,8 @@ export class KanbanView extends TextFileView {
     const el = list.createDiv({ cls: "nk-card" });
     el.setAttr("draggable", "true");
     el.setAttr("data-path", card.path);
+    const open = !isDone(this.config, card) && !isAbandoned(this.config, card);
+    if (open) applyHighlight(el, this.config, card);
 
     const searchText = [card.title, ...this.cardSearchValues(card)].join(" ");
     el.setAttr("data-search", searchText);
@@ -1114,6 +1120,9 @@ export class KanbanView extends TextFileView {
         q.setAttr("title", `Status follows the quest (own: ${card.inherited.own || "none"})`);
       }
     }
+    // Priority chip (unless the card already lists that property).
+    const hlProp = highlightProp(this.config);
+    if (open && hlProp && !this.config.cardProps.includes(hlProp.name)) highlightChip(propsWrap, this.config, card);
     for (const name of this.config.cardProps) {
       if (this.isQuestMode() && name === this.config.groupBy) continue;
       const def = getProperty(this.config, name);

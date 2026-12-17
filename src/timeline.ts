@@ -10,6 +10,7 @@ import {
   TimelineZoom,
 } from "./types";
 import { applyColor } from "./colors";
+import { applyHighlight } from "./highlight";
 import { MONTHS, addDays, dayNum, parseDate, shortDate, toISO, today } from "./dates";
 import { randomIconFor } from "./modals/emoji-picker";
 import { isTouch, onHold, onLongPress } from "./touch";
@@ -285,6 +286,7 @@ export function renderTimeline(root: HTMLElement, ctx: TimelineCtx): TimelineHan
   /** A task as a pill: status dot, icon, title. Click opens, drag reschedules. */
   const taskPill = (parent: HTMLElement, c: Card, d: Date | null, cls: string) => {
     const el = parent.createDiv({ cls });
+    if (!ctx.isDone(c) && !ctx.isAbandoned(c)) applyHighlight(el, ctx.config, c);
     el.setAttr("data-search", searchText(c));
     el.setAttr("title", tip(c, d));
     const sdot = el.createSpan({ cls: "nk-tl-sdot" });

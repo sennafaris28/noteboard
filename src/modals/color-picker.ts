@@ -219,13 +219,14 @@ export class GroupColorModal extends NkModal {
   constructor(
     app: App,
     private current: string,
-    private onPick: (color: string) => void
+    private onPick: (color: string) => void,
+    private title = "Group color"
   ) {
     super(app);
   }
 
   onOpen(): void {
-    this.titleEl.setText("Group color");
+    this.titleEl.setText(this.title);
     this.draw();
   }
 

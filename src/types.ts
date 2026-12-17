@@ -91,6 +91,8 @@ export interface BoardConfig {
   backlogSeeded?: boolean;
   /** Status new tasks start with. Missing = Backlog if the board has it, else the first option. */
   newTaskStatus?: string;
+  /** Select property whose option colour tints cards (e.g. Priority). Unset = a "Priority" select if any; "" = off. */
+  highlightBy?: string;
   /** Quests folded in the Daily view's task tree. */
   dailyCollapsed?: string[];
   /** Show done / abandoned tasks in the Daily view's task tree. */

@@ -78,8 +78,15 @@ Group-by status is a normal select property. Five names get special treatment:
 
 **Backlog** holds tasks that are waiting for a sprint. They keep their own column on the Board (every
 board gets it once, as the first column) but never show in the Sprint view, even when they're due or
-logged inside the sprint. Change the status to pull one into the sprint. New tasks start as **In progress** when the board has
+logged inside the sprint. Change the status to pull one into the sprint. New tasks start as **Not started** when the board has
 it (else the first open status); pick another, e.g. Backlog, in **Board settings → New tasks start as**.
+
+**Priority highlight.** Give the board a select called `Priority` (e.g. HIGH red, MEDIUM yellow, LOW green,
+SOMEDAY blue) and open cards get a soft tint in that colour plus a chip, in every view. Done and
+abandoned tasks stay untinted. Pick another select (or Off) in **Board settings → Highlight cards by**.
+
+**Option colours.** In **Board settings → Properties → Options**, click a swatch for the full colour picker:
+the palette, named colours, or any hex (**Custom…**).
 
 **Parked** is for work you paused on purpose, as opposed to work you dropped. A parked task stays
 open and still counts toward progress, but it is never marked overdue: it shows dashed amber with a

@@ -1,6 +1,7 @@
 import { setIcon } from "obsidian";
 import { BoardConfig, Card, INBOX, JourneyPart, Quest, TASK_DUE } from "./types";
 import { applyColor } from "./colors";
+import { applyHighlight, highlightChip } from "./highlight";
 import { dayNum, parseDate, shortDate, today } from "./dates";
 import { randomIconFor } from "./modals/emoji-picker";
 import { questStatusOf } from "./status";
@@ -543,6 +544,7 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
     const abandoned = ctx.isAbandoned(c);
     const due = parseDate(c.props[TASK_DUE]);
     const card = lane.createDiv({ cls: "nk-jr-card" });
+    if (!done && !abandoned) applyHighlight(card, ctx.config, c);
     card.toggleClass("is-done", done);
     card.toggleClass("is-abandoned", abandoned);
     const parked = ctx.isParked(c);
@@ -580,6 +582,7 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
         chip.setAttr("title", `From the quest's status (own: ${c.inherited.own || "none"})`);
       }
     }
+    if (on("status") && !done && !abandoned) highlightChip(foot, ctx.config, c);
     if (due && on("dates")) foot.createSpan({ cls: "nk-jr-cdate", text: logged ? `due ${shortDate(due)}` : shortDate(due) });
     else if (logged && on("dates")) {
       foot.createSpan({
