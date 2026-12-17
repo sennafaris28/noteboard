@@ -2159,6 +2159,7 @@ body {
 }
 .nk-dy-check:hover { border-color: var(--interactive-accent); }
 .nk-dy-check.is-on { background: #448361; border-color: #448361; }
+.nk-dy-check.is-cancelled { background: #8b8d91; border-color: #8b8d91; }
 .nk-dy-check svg { width: 13px; height: 13px; stroke-width: 3px; }
 .nk-dy-imain { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .nk-dy-ititle { display: flex; gap: 6px; font-size: 13.5px; font-weight: 500; line-height: 1.3; }

@@ -65,7 +65,7 @@ import {
   ensureParkedStatus,
   newTaskStatus,
   questStatusOf,
-  doneStatus,
+  abandonedStatus, doneStatus,
   isBacklog,
   isAbandoned,
   isArchived,
@@ -492,7 +492,12 @@ export class KanbanView extends TextFileView {
       },
       setStatus: (c, status) => void this.setTaskStatus(c, status),
       toggleDone: (c) => {
-        const target = isDone(this.config, c) ? resumeStatus(this.config) : doneStatus(this.config);
+        // Cycle: open → Done → Abandoned → open (skips Abandoned if the board has none).
+        const target = isAbandoned(this.config, c)
+          ? resumeStatus(this.config)
+          : isDone(this.config, c)
+            ? abandonedStatus(this.config) || resumeStatus(this.config)
+            : doneStatus(this.config);
         if (!target) {
           new Notice("This board has no Done status.");
           return;

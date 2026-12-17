@@ -34,7 +34,7 @@ them back on any time. With one view left, the switcher disappears.
   sprint length in **Board settings → Sprints** to line up with your team.
 - **Daily** — today's date on top and ◀ ▶ to step through days. On the left, every task in a tree
   grouped by quest (filter box, collapsible quests, an eye toggle for done tasks). Drag tasks into the
-  **Today** list on the right, or tap ＋. In the list: tick the checkbox to mark a task done, click the
+  **Today** list on the right, or tap ＋. In the list: the checkbox cycles blank → ✓ done → ✕ cancelled (Abandoned) → open again, click the
   status chip to pick any status, drag to reorder (finished tasks sink below the open ones), ✕ to take it off the day (the task stays). Yesterday's
   unfinished tasks show in a strip with **Carry over**; nothing moves on its own. Planned days are stored
   in each note as a `Planned` list (`Planned: [2026-12-16, 2026-12-17]`), so `Due` is never touched.

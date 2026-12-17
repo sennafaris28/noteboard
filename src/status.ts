@@ -178,3 +178,8 @@ export function applyQuestStatus(config: BoardConfig, cards: Card[], quests: Que
 export function doneStatus(config: BoardConfig): string {
   return statusOptions(config).find((o) => DONE_RE.test(o)) ?? "";
 }
+
+/** The board's Abandoned / Cancelled option, or "". */
+export function abandonedStatus(config: BoardConfig): string {
+  return statusOptions(config).find((o) => ABANDONED_RE.test(o)) ?? "";
+}

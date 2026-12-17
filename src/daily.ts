@@ -71,7 +71,7 @@ export interface DailyCtx {
   /** Move an already-planned task within the day's list. */
   reorder(path: string, iso: string, before: string | null): void;
   setStatus(card: Card, status: string): void;
-  /** Tick → Done; untick → back to an open status. */
+  /** Checkbox click: open → Done → Abandoned → back to an open status. */
   toggleDone(card: Card): void;
   toggleQuest(key: string): void;
   setShowDone(on: boolean): void;
@@ -323,10 +323,14 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
     item.toggleClass("is-abandoned", ctx.isAbandoned(c));
     item.toggleClass("is-parked", ctx.isParked(c));
 
+    // Blank → ✓ done → ✕ cancelled → blank.
     const box = item.createDiv({ cls: "nk-dy-check" });
-    box.toggleClass("is-on", ctx.isDone(c));
-    if (ctx.isDone(c)) setIcon(box, "check");
-    box.setAttr("aria-label", ctx.isDone(c) ? "Mark not done" : "Mark done");
+    const done = ctx.isDone(c), dropped = ctx.isAbandoned(c);
+    box.toggleClass("is-on", done);
+    box.toggleClass("is-cancelled", dropped);
+    if (done) setIcon(box, "check");
+    else if (dropped) setIcon(box, "x");
+    box.setAttr("aria-label", done ? "Mark cancelled" : dropped ? "Reopen" : "Mark done");
     box.addEventListener("click", (e) => {
       e.stopPropagation();
       ctx.toggleDone(c);
