@@ -1,3 +1,4 @@
+import { TIME_PARTS, TimePart, timeOn } from "../timer";
 import { NkModal } from "./base";
 import { iconBtn } from "../icons";
 import { highlightProp } from "../highlight";
@@ -202,6 +203,27 @@ export class BoardSettingsModal extends NkModal {
         else hidden.add(part);
         this.config.dailyHidden = DAILY_PARTS.map(([p]) => p).filter((p) => hidden.has(p));
         if (!this.config.dailyHidden.length) delete this.config.dailyHidden;
+        chip.toggleClass("is-on", !hidden.has(part));
+        this.onChange();
+      });
+    }
+
+    // --- Created & timer ---
+    contentEl.createEl("h4", { text: "Created & timer" });
+    contentEl.createDiv({
+      cls: "setting-item-description nk-settings-note",
+      text: "The timer starts at the first character typed in a task's note and stops at its next status change. Lit chips are on; click one to switch it off.",
+    });
+    const tparts = contentEl.createDiv({ cls: "nk-toggle-grid" });
+    for (const [part, label] of TIME_PARTS) {
+      const chip = tparts.createDiv({ cls: "nk-toggle-chip", text: label });
+      chip.toggleClass("is-on", timeOn(this.config, part));
+      chip.addEventListener("click", () => {
+        const hidden = new Set<TimePart>(this.config.timeHidden ?? []);
+        if (hidden.has(part)) hidden.delete(part);
+        else hidden.add(part);
+        this.config.timeHidden = TIME_PARTS.map(([p]) => p).filter((p) => hidden.has(p));
+        if (!this.config.timeHidden.length) delete this.config.timeHidden;
         chip.toggleClass("is-on", !hidden.has(part));
         this.onChange();
       });

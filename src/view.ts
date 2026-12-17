@@ -11,6 +11,7 @@ import {
   setIcon,
 } from "obsidian";
 import { SEG_ICONS, withIcon } from "./icons";
+import { renderTimeChips, tickTimers } from "./timer";
 import { applyHighlight, highlightChip, highlightProp } from "./highlight";
 import {
   BoardConfig,
@@ -138,6 +139,8 @@ export class KanbanView extends TextFileView {
       }
     };
     this.registerEvent(this.app.metadataCache.on("changed", (file) => watch(file)));
+    // Running timers on cards tick up every half minute.
+    this.registerInterval(window.setInterval(() => tickTimers(this.contentEl), 30_000));
     this.registerEvent(this.app.vault.on("create", (file) => watch(file)));
     this.registerEvent(this.app.vault.on("delete", (file) => watch(file)));
     this.registerEvent(
@@ -437,6 +440,7 @@ export class KanbanView extends TextFileView {
           if (Array.isArray(value) && !value.length) continue;
           this.renderCardProp(wrap, def, value);
         }
+        renderTimeChips(wrap, this.config, c);
       },
       openCard: (c) => new CardModal(this.app, this.config, c.file, () => this.commit()).open(),
       cardMenu: (pos, c) => this.buildCardMenu(c, true).showAtPosition(pos),
@@ -1140,6 +1144,7 @@ export class KanbanView extends TextFileView {
       if (Array.isArray(value) && value.length === 0) continue;
       this.renderCardProp(propsWrap, def, value);
     }
+    renderTimeChips(propsWrap, this.config, card);
     if (!propsWrap.childElementCount) propsWrap.remove();
 
     el.addEventListener("click", (e) => {

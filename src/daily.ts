@@ -3,6 +3,7 @@ import { withIcon } from "./icons";
 import { BoardConfig, Card, DailyPart, INBOX, Quest, TASK_DUE, TASK_PLANNED } from "./types";
 import { applyColor } from "./colors";
 import { applyHighlight, highlightChip } from "./highlight";
+import { renderTimeChips } from "./timer";
 import { addDays, dayNum, formatDMY, parseDate, shortDate, toISO, today } from "./dates";
 import { randomIconFor } from "./modals/emoji-picker";
 import { onHold } from "./touch";
@@ -437,6 +438,7 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
       const d = meta.createSpan({ cls: "nk-dy-tdue", text: `due ${shortDate(due)}` });
       d.toggleClass("is-overdue", !closed(c) && !ctx.isParked(c) && dayNum(due) < dayNum(now));
     }
+    renderTimeChips(meta, ctx.config, c);
     const streak = on("streak") ? plannedDays(c).filter((d) => d < iso).length : 0;
     if (streak) {
       meta.createSpan({

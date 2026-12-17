@@ -49,6 +49,14 @@ onto a quest's header in the tree. Every Daily part can be switched off in **Boa
 Unfinished group, yesterday's leftovers, open quest page, move to quest, drag onto a quest, priority chip, due dates,
 day streak, finished sinking down, the ✕ cancelled step and the add-task button.
 
+### Created time and timer
+
+Every card shows when it was created (🕒 `17/12 14:02`). A task's **timer** starts the moment you type the first
+character in its note (stamped as `Started`) and stops at its next status change (`Stopped`); the chip ticks live
+while it runs and shows the total once stopped. That first keystroke also moves a Not started / To do / Backlog task
+to **In progress** (a Meeting or any other status is left alone). Notes that already had text don't start a timer.
+Switch any of it off per board in **Board settings → Created & timer**.
+
 ## Quests
 
 A quest is a folder with a same-named note inside it:

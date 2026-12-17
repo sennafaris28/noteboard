@@ -1,4 +1,5 @@
 import {
+  CachedMetadata,
   MarkdownView,
   Notice,
   Plugin,
@@ -22,8 +23,9 @@ import { KanbanView } from "./view";
 import { promptText } from "./modals/prompt";
 import { BoardIndex, boardOptionsFor, renderQuestBanner } from "./banner";
 import { TASK_CLOSED, addIntakeFields, closedStampUpdate, statusText } from "./intake";
-import { isArchivedStatus, isClosedStatus } from "./status";
-import { toISO } from "./dates";
+import { isArchivedStatus, isClosedStatus, resumeStatus } from "./status";
+import { TASK_STARTED, TASK_STOPPED, isUnstartedStatus, timeOn } from "./timer";
+import { toISO, toISODateTime } from "./dates";
 import { setCalendarApp } from "./calendar";
 import { QuickAddMemory, QuickAddModal } from "./modals/quick-add";
 import { undo } from "./undo";
@@ -52,6 +54,8 @@ export default class NoteBoardPlugin extends Plugin {
   private boards = new BoardIndex(this.app);
   /** Last seen status per task path, so Closed is stamped only on a real change. */
   private lastStatus = new Map<string, string>();
+  /** Whether each task note's body (below the frontmatter) was empty when last seen. */
+  private bodyEmpty = new Map<string, boolean>();
 
   async onload(): Promise<void> {
     setCalendarApp(this.app);
@@ -162,13 +166,23 @@ export default class NoteBoardPlugin extends Plugin {
     this.registerEvent(this.app.metadataCache.on("changed", refresh));
     // Stamp Closed when a task becomes Done / Abandoned, clear it if reopened.
     this.registerEvent(
-      this.app.metadataCache.on("changed", (file, _data, cache) => void this.syncClosedStamp(file, cache.frontmatter))
+      this.app.metadataCache.on("changed", (file, data, cache) => {
+        void this.syncClosedStamp(file, cache.frontmatter);
+        // First keystroke in an empty body: start the timer / move to In progress.
+        // After the status sync, so the status it records is the flipped one.
+        void this.syncFirstTyping(file, data, cache);
+      })
     );
     this.registerEvent(this.app.vault.on("modify", (f) => (isBoard(f) ? reindex() : refresh())));
     this.registerEvent(this.app.vault.on("create", (f) => isBoard(f) && reindex()));
     this.registerEvent(this.app.vault.on("delete", (f) => isBoard(f) && reindex()));
     this.registerEvent(
       this.app.vault.on("rename", (file, oldPath) => {
+        const be = this.bodyEmpty.get(oldPath);
+        if (be !== undefined) {
+          this.bodyEmpty.delete(oldPath);
+          this.bodyEmpty.set(file.path, be);
+        }
         const st = this.lastStatus.get(oldPath);
         if (st !== undefined) {
           this.lastStatus.delete(oldPath);
@@ -347,7 +361,11 @@ export default class NoteBoardPlugin extends Plugin {
   private seedStatuses(): void {
     this.lastStatus.clear();
     for (const { config } of this.boards.entries()) {
-      for (const c of scanCards(this.app, config)) this.lastStatus.set(c.path, statusText(config, c.props));
+      for (const c of scanCards(this.app, config)) {
+        this.lastStatus.set(c.path, statusText(config, c.props));
+        const sections = this.app.metadataCache.getFileCache(c.file)?.sections ?? [];
+        this.bodyEmpty.set(c.path, sections.every((s) => s.type === "yaml"));
+      }
     }
   }
 
@@ -362,10 +380,42 @@ export default class NoteBoardPlugin extends Plugin {
     // New notes created already-closed are stamped too.
     const from = prev ?? (file.stat.ctime > Date.now() - 60_000 ? "" : undefined);
     const next = closedStampUpdate(hit.config, from, props, toISO(new Date()), isClosedStatus, isArchivedStatus);
-    if (next === undefined) return;
+    // A running timer stops on the first status change after it started.
+    const status = statusText(hit.config, props);
+    const stop = prev !== undefined && prev !== status && !!props[TASK_STARTED] && !props[TASK_STOPPED];
+    if (next === undefined && !stop) return;
     await this.app.fileManager.processFrontMatter(file, (f) => {
       if (next === null) delete f[TASK_CLOSED];
-      else f[TASK_CLOSED] = next;
+      else if (next !== undefined) f[TASK_CLOSED] = next;
+      if (stop && f[TASK_STARTED] && !f[TASK_STOPPED]) f[TASK_STOPPED] = toISODateTime(new Date());
+    });
+  }
+
+  /**
+   * The body of a task note going from empty to having text = work started:
+   * stamp `Started` (the timer) and move a not-yet-started task to In progress.
+   * Each is a per-board switch (Board settings → Created & timer).
+   */
+  private async syncFirstTyping(file: TFile, data: string, cache: CachedMetadata): Promise<void> {
+    const hit = this.boards.lookup(file);
+    if (!hit || hit.ctx.isQuestNote) return;
+    const end = cache.frontmatterPosition?.end.offset ?? 0;
+    const empty = data.slice(end).trim() === "";
+    const was = this.bodyEmpty.get(file.path);
+    this.bodyEmpty.set(file.path, empty);
+    if (empty || was !== true) return;
+    const config = hit.config;
+    const fm = cache.frontmatter ?? {};
+    const startTimer = timeOn(config, "autoTimer") && !fm[TASK_STARTED];
+    const target = resumeStatus(config);
+    const status = statusText(config, fm);
+    const flip = timeOn(config, "autoProgress") && !!target && status !== target && isUnstartedStatus(status);
+    if (!startTimer && !flip) return;
+    // Known before the write lands, so the status sync doesn't stop the new timer.
+    if (flip) this.lastStatus.set(file.path, target);
+    await this.app.fileManager.processFrontMatter(file, (f) => {
+      if (startTimer && !f[TASK_STARTED]) f[TASK_STARTED] = toISODateTime(new Date());
+      if (flip) f[config.groupBy] = target;
     });
   }
 

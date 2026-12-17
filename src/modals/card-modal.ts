@@ -15,6 +15,7 @@ import {
   setIcon,
 } from "obsidian";
 import { BoardConfig, PropertyDef, TASK_CREATED } from "../types";
+import { formatSpan, tickTimers, timerOf } from "../timer";
 import { formatDMY, parseDateTime } from "../dates";
 import { applyColor } from "../colors";
 import { readBody, renameCard, writeBody, writeProp } from "../store";
@@ -42,6 +43,7 @@ function readFrontmatter(app: App, file: TFile): Record<string, unknown> {
 }
 
 export class CardModal extends NkModal {
+  private timerTick = 0;
   private props: Record<string, unknown> = {};
   /** Set once the user actually changes something (title, body, or a property). */
   private dirty = false;
@@ -80,6 +82,7 @@ export class CardModal extends NkModal {
 
   async onOpen(): Promise<void> {
     this.modalEl.addClass("nk-card-modal");
+    this.timerTick = window.setInterval(() => tickTimers(this.contentEl), 30_000);
     // Export button, in the modal's top-right (outside contentEl, so it survives re-renders).
     this.modalEl.querySelector(".nk-modal-actions")?.remove();
     const actionsEl = this.modalEl.createDiv({ cls: "nk-modal-actions" });
@@ -123,6 +126,7 @@ export class CardModal extends NkModal {
   }
 
   async onClose(): Promise<void> {
+    window.clearInterval(this.timerTick);
     this.detachEditor();
     this.renderComp.unload();
     this.contentEl.empty();
@@ -410,6 +414,29 @@ export class CardModal extends NkModal {
     // the card was made, else the file's creation time. Skipped if the board
     // defines its own Created property (then it's an ordinary, editable row).
     if (!this.config.properties.some((p) => p.name === TASK_CREATED)) this.renderCreatedRow(el);
+    this.renderTimerRow(el);
+  }
+
+  /** Read-only timer: from the first character typed in the body to the next status change. */
+  private renderTimerRow(parent: HTMLElement): void {
+    const t = timerOf(this.props);
+    if (!t) return;
+    const row = parent.createDiv({ cls: "nk-prop-row nk-prop-readonly" });
+    const label = row.createDiv({ cls: "nk-prop-label" });
+    setIcon(label.createSpan({ cls: "nk-prop-type-icon" }), t.stop ? "timer-off" : "timer");
+    label.createSpan({ text: "Timer" });
+    const value = row.createDiv({ cls: "nk-prop-value" });
+    const chip = value.createSpan({ cls: "nk-time-chip nk-timer" });
+    chip.toggleClass("is-running", !t.stop);
+    if (!t.stop) chip.setAttr("data-start", String(t.start.getTime()));
+    const end = t.stop ?? new Date();
+    chip.createSpan({ cls: "nk-timer-text", text: formatSpan(end.getTime() - t.start.getTime()) });
+    const p = (n: number) => String(n).padStart(2, "0");
+    const at = (d: Date) => `${formatDMY(d)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    value.createSpan({
+      cls: "nk-muted nk-timer-since",
+      text: t.stop ? ` ${at(t.start)} → ${at(t.stop)}` : ` running since ${at(t.start)}`,
+    });
   }
 
   /** Quest strip (quest line, status chip, last edited): redrawn on every frontmatter change. */

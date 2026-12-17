@@ -103,6 +103,8 @@ export interface BoardConfig {
   journeyHidden?: JourneyPart[];
   /** Daily view parts switched off (see DAILY_PARTS). */
   dailyHidden?: DailyPart[];
+  /** Created / timer parts switched off (see TIME_PARTS in timer.ts). */
+  timeHidden?: ("created" | "timer" | "autoTimer" | "autoProgress")[];
 }
 
 export type GroupMode = "quest" | "status";

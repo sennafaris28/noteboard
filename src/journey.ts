@@ -1,4 +1,5 @@
 import { setIcon } from "obsidian";
+import { renderTimeChips } from "./timer";
 import { BoardConfig, Card, INBOX, JourneyPart, Quest, TASK_DUE } from "./types";
 import { applyColor } from "./colors";
 import { applyHighlight, highlightChip } from "./highlight";
@@ -591,6 +592,8 @@ export function renderJourney(root: HTMLElement, ctx: JourneyCtx): void {
         attr: { title: `Logged ${shortDate(logged)}` },
       });
     }
+
+    renderTimeChips(foot, ctx.config, c);
 
     card.addEventListener("click", () => ctx.openCard(c));
     card.addEventListener("contextmenu", (e) => {
