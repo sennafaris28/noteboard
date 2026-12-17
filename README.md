@@ -43,6 +43,12 @@ them back on any time. With one view left, the switcher disappears.
   the tree (with the day they were last planned), until you plan them again or finish them.
   **＋ Add task for today** under the list asks which quest, then creates the task already planned for that day.
 
+Quests in Daily work like in Journey: click a quest's name in the left tree to open its page. Click the quest chip
+on a task (in the list or the Unfinished group) to open that quest or move the task to another quest, or drag a task
+onto a quest's header in the tree. Every Daily part can be switched off in **Board settings → Daily**: header stats,
+Unfinished group, yesterday's leftovers, open quest page, move to quest, drag onto a quest, priority chip, due dates,
+day streak, finished sinking down, the ✕ cancelled step and the add-task button.
+
 ## Quests
 
 A quest is a folder with a same-named note inside it:

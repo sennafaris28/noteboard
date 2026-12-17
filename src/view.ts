@@ -493,10 +493,11 @@ export class KanbanView extends TextFileView {
       setStatus: (c, status) => void this.setTaskStatus(c, status),
       toggleDone: (c) => {
         // Cycle: open → Done → Abandoned → open (skips Abandoned if the board has none).
+        const cancelStep = !(this.config.dailyHidden ?? []).includes("cancelStep");
         const target = isAbandoned(this.config, c)
           ? resumeStatus(this.config)
           : isDone(this.config, c)
-            ? abandonedStatus(this.config) || resumeStatus(this.config)
+            ? (cancelStep && abandonedStatus(this.config)) || resumeStatus(this.config)
             : doneStatus(this.config);
         if (!target) {
           new Notice("This board has no Done status.");
@@ -518,6 +519,8 @@ export class KanbanView extends TextFileView {
       openCard: (c) => new CardModal(this.app, this.config, c.file, () => this.commit()).open(),
       cardMenu: (pos, c) => this.buildCardMenu(c, true).showAtPosition(pos),
       addTask: (key, iso) => void this.addTimelineTask(key, null, iso),
+      openQuest: (name) => void this.openQuestNote(name),
+      moveToQuest: (c, key) => void this.moveCardToColumn(c, key, true),
       refresh: () => this.render(),
     });
   }
@@ -951,7 +954,7 @@ export class KanbanView extends TextFileView {
   ): void {
     const wrap = parent.createDiv({ cls: "nk-seg" });
     for (const [value, label] of options) {
-      const btn = wrap.createDiv({ cls: "nk-seg-btn", text: label });
+      const btn = wrap.createDiv({ cls: "nk-seg-btn", text: label, attr: { "data-seg": value } });
       const icon = SEG_ICONS[value];
       if (icon) withIcon(btn, icon);
       btn.toggleClass("is-active", value === current);

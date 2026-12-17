@@ -1,6 +1,6 @@
 import { Menu, setIcon } from "obsidian";
 import { withIcon } from "./icons";
-import { BoardConfig, Card, INBOX, Quest, TASK_DUE, TASK_PLANNED } from "./types";
+import { BoardConfig, Card, DailyPart, INBOX, Quest, TASK_DUE, TASK_PLANNED } from "./types";
 import { applyColor } from "./colors";
 import { applyHighlight, highlightChip } from "./highlight";
 import { addDays, dayNum, formatDMY, parseDate, shortDate, toISO, today } from "./dates";
@@ -77,6 +77,10 @@ export interface DailyCtx {
   setShowDone(on: boolean): void;
   openCard(card: Card): void;
   cardMenu(pos: Pos, card: Card): void;
+  /** Open a quest's note (its page). */
+  openQuest(name: string): void;
+  /** Move a task into quest `key` (INBOX = no quest). */
+  moveToQuest(card: Card, key: string): void;
   /** New task in quest `key` (INBOX = no quest), planned for `iso`, opened to edit. */
   addTask(key: string, iso: string): void;
   /** Re-render without changing anything (UI-only state changed). */
@@ -99,8 +103,33 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
   const yesterday = toISO(addDays(day, -1));
   const plan = dayPlan(ctx.cards, iso, ctx.config.dailyOrder?.[iso]);
   const closed = (c: Card) => ctx.isDone(c) || ctx.isAbandoned(c);
+  const off = new Set(ctx.config.dailyHidden ?? []);
+  const on = (part: DailyPart) => !off.has(part);
   // Finished tasks sink below the open ones (each keeps its own order).
-  const shown = [...plan.filter((c) => !closed(c)), ...plan.filter(closed)];
+  const shown = on("sinkDone") ? [...plan.filter((c) => !closed(c)), ...plan.filter(closed)] : plan;
+
+  /** Quest chip/pill click: open the quest page and/or move the task to another quest. */
+  const questMenu = (e: MouseEvent, c: Card) => {
+    e.stopPropagation();
+    const menu = new Menu();
+    if (on("questLinks") && c.quest && ctx.quests.some((q) => q.name === c.quest)) {
+      const name = c.quest;
+      menu.addItem((i) => i.setTitle(`Open "${name}"`).setIcon("file-text").onClick(() => ctx.openQuest(name)));
+    }
+    if (on("questMove")) {
+      menu.addSeparator();
+      menu.addItem((i) => i.setTitle("Move to quest").setIsLabel(true));
+      for (const q of ctx.quests) {
+        if (q.name === c.quest) continue;
+        menu.addItem((i) =>
+          i.setTitle(q.name).setIcon(q.radiant ? "infinity" : "flag").onClick(() => ctx.moveToQuest(c, q.name))
+        );
+      }
+      if (c.quest) menu.addItem((i) => i.setTitle("No quest").setIcon("inbox").onClick(() => ctx.moveToQuest(c, INBOX)));
+    }
+    menu.showAtMouseEvent(e);
+  };
+  const questClickable = on("questLinks") || on("questMove");
 
   const wrap = root.createDiv({ cls: "nk-daily" });
 
@@ -126,7 +155,7 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
     const back = withIcon(nav.createDiv({ cls: "nk-seg-solo", text: "Today" }), "locate-fixed");
     back.addEventListener("click", () => ctx.setOffset(0));
   }
-  if (plan.length) {
+  if (plan.length && on("stats")) {
     const doneN = plan.filter((c) => ctx.isDone(c)).length;
     const stats = head.createDiv({ cls: "nk-sp-stats" });
     const stat = (label: string, value: string) => {
@@ -165,7 +194,7 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
 
   // Planned on an earlier day, still open, not on this day's plan: floats to the top.
   const lastPlanned = (c: Card) => plannedDays(c).filter((d) => d < iso).pop();
-  const unfinished = ctx.cards
+  const unfinished = !on("unfinished") ? [] : ctx.cards
     .filter((c) => !closed(c) && !ctx.isArchived(c) && !ctx.isParked(c) && !planned.has(c.path) && lastPlanned(c))
     .sort((a, b) => (lastPlanned(b) ?? "").localeCompare(lastPlanned(a) ?? "") || a.title.localeCompare(b.title));
   const lifted = new Set(unfinished.map((c) => c.path));
@@ -186,10 +215,15 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
       // Which quest it belongs to, and when it was last planned.
       const qp = row.createSpan({ cls: "nk-dy-tquest", text: c.quest ?? "No quest" });
       applyColor(qp, (c.quest && ctx.questColor(c.quest)) ?? "default");
+      if (questClickable) {
+        qp.addClass("is-link");
+        qp.setAttr("title", "Quest: open its page or move the task");
+        qp.addEventListener("click", (e) => questMenu(e, c));
+      }
       const fd = parseDate(from);
       if (fd) row.createSpan({ cls: "nk-dy-tfrom", text: shortDate(fd), attr: { title: `Last planned ${formatDMY(fd)}` } });
     }
-    const due = parseDate(c.props[TASK_DUE]);
+    const due = on("dueDates") ? parseDate(c.props[TASK_DUE]) : null;
     if (due) {
       const d = row.createSpan({ cls: "nk-dy-tdue", text: shortDate(due) });
       d.toggleClass("is-overdue", !closed(c) && !ctx.isParked(c) && dayNum(due) < dayNum(now));
@@ -250,9 +284,38 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
     }
     const pill = gh.createSpan({ cls: "nk-col-pill", text: quest ? key : "No quest" });
     applyColor(pill, (quest && ctx.questColor(key)) ?? "default");
+    if (quest && on("questLinks")) {
+      // Like Journey: the quest's name opens its page; the rest of the header folds.
+      pill.addClass("is-link");
+      pill.setAttr("title", "Open quest page");
+      pill.addEventListener("click", (e) => {
+        e.stopPropagation();
+        ctx.openQuest(key);
+      });
+    }
     if (quest?.radiant) gh.createSpan({ cls: "nk-jr-radiant", text: "∞" });
     gh.createSpan({ cls: "nk-col-count", text: String(tasks.length) });
     gh.addEventListener("click", () => ctx.toggleQuest(key));
+    if (on("dragToQuest")) {
+      // Drop a task on a quest's header to move it into that quest.
+      gh.addEventListener("dragover", (e) => {
+        if (!drag || (drag.card.quest ?? INBOX) === key) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+        gh.addClass("is-drop-target");
+      });
+      gh.addEventListener("dragleave", () => gh.removeClass("is-drop-target"));
+      gh.addEventListener("drop", (e) => {
+        gh.removeClass("is-drop-target");
+        if (!drag || (drag.card.quest ?? INBOX) === key) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const card = drag.card;
+        drag = null;
+        ctx.moveToQuest(card, key);
+      });
+    }
 
     const list = group.createDiv({ cls: "nk-dy-gtasks" });
     for (const c of tasks) renderRow(list, c, key);
@@ -290,7 +353,7 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
   const leftovers = dayPlan(ctx.cards, yesterday, ctx.config.dailyOrder?.[yesterday]).filter(
     (c) => !closed(c) && !ctx.isArchived(c) && !planned.has(c.path)
   );
-  if (leftovers.length) {
+  if (leftovers.length && on("leftovers")) {
     const strip = side.createDiv({ cls: "nk-dy-leftover" });
     const top = strip.createDiv({ cls: "nk-dy-lhead" });
     setIcon(top.createSpan({ cls: "nk-dy-licon" }), "corner-down-right");
@@ -347,9 +410,14 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
     applyColor(q, c.quest ? ctx.questColor(c.quest) ?? "default" : "default");
     q.setText(c.quest ?? "No quest");
     if (c.quest && ctx.isRadiant(c)) q.prepend("∞ ");
+    if (questClickable) {
+      q.addClass("is-link");
+      q.setAttr("title", "Quest: open its page or move the task");
+      q.addEventListener("click", (e) => questMenu(e, c));
+    }
     const st = meta.createSpan({ cls: "nk-chip nk-dy-status", text: ctx.statusText(c) || "No status" });
     applyColor(st, ctx.statusColor(c) ?? "default");
-    if (!closed(c)) highlightChip(meta, ctx.config, c);
+    if (!closed(c) && on("priority")) highlightChip(meta, ctx.config, c);
     st.setAttr("title", "Change status");
     st.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -364,12 +432,12 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
       }
       menu.showAtMouseEvent(e);
     });
-    const due = parseDate(c.props[TASK_DUE]);
+    const due = on("dueDates") ? parseDate(c.props[TASK_DUE]) : null;
     if (due) {
       const d = meta.createSpan({ cls: "nk-dy-tdue", text: `due ${shortDate(due)}` });
       d.toggleClass("is-overdue", !closed(c) && !ctx.isParked(c) && dayNum(due) < dayNum(now));
     }
-    const streak = plannedDays(c).filter((d) => d < iso).length;
+    const streak = on("streak") ? plannedDays(c).filter((d) => d < iso).length : 0;
     if (streak) {
       meta.createSpan({
         cls: "nk-dy-streak",
@@ -395,26 +463,28 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
   });
 
   // New task straight into this day: pick its quest, then it opens to edit.
-  const add = listEl.createDiv({ cls: "nk-dy-newtask" });
-  setIcon(add.createSpan({ cls: "nk-footer-icon" }), "plus");
-  add.createSpan({ text: ctx.offset === 0 ? " Add task for today" : ` Add task for ${formatDMY(day)}` });
-  add.addEventListener("click", (e) => {
-    const menu = new Menu();
-    menu.addItem((i) => i.setTitle("New task in…").setIsLabel(true));
-    for (const q of ctx.quests) {
-      menu.addItem((i) =>
-        i
-          .setTitle(q.name)
-          .setIcon(q.radiant ? "infinity" : "flag")
-          .onClick(() => ctx.addTask(q.name, iso))
-      );
-    }
-    if (ctx.quests.length) menu.addSeparator();
-    menu.addItem((i) => i.setTitle("No quest").setIcon("inbox").onClick(() => ctx.addTask(INBOX, iso)));
-    const r = add.getBoundingClientRect();
-    menu.showAtPosition({ x: r.left, y: r.bottom + 4 });
-    e.stopPropagation();
-  });
+  const add = on("addTask") ? listEl.createDiv({ cls: "nk-dy-newtask" }) : null;
+  if (add) {
+    setIcon(add.createSpan({ cls: "nk-footer-icon" }), "plus");
+    add.createSpan({ text: ctx.offset === 0 ? " Add task for today" : ` Add task for ${formatDMY(day)}` });
+    add.addEventListener("click", (e) => {
+      const menu = new Menu();
+      menu.addItem((i) => i.setTitle("New task in…").setIsLabel(true));
+      for (const q of ctx.quests) {
+        menu.addItem((i) =>
+          i
+            .setTitle(q.name)
+            .setIcon(q.radiant ? "infinity" : "flag")
+            .onClick(() => ctx.addTask(q.name, iso))
+        );
+      }
+      if (ctx.quests.length) menu.addSeparator();
+      menu.addItem((i) => i.setTitle("No quest").setIcon("inbox").onClick(() => ctx.addTask(INBOX, iso)));
+      const r = add.getBoundingClientRect();
+      menu.showAtPosition({ x: r.left, y: r.bottom + 4 });
+      e.stopPropagation();
+    });
+  }
 
   // Drop: from the tree → plan it; within the list → reorder.
   const indexAt = (y: number) => {

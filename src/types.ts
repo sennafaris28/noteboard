@@ -101,6 +101,8 @@ export interface BoardConfig {
   dailyOrder?: Record<string, string[]>;
   /** Journey elements switched off in board settings. */
   journeyHidden?: JourneyPart[];
+  /** Daily view parts switched off (see DAILY_PARTS). */
+  dailyHidden?: DailyPart[];
 }
 
 export type GroupMode = "quest" | "status";
@@ -122,6 +124,23 @@ export const JOURNEY_PARTS = [
   ["scrollbar", "Lane scrollbar"],
 ] as const;
 export type JourneyPart = (typeof JOURNEY_PARTS)[number][0];
+
+/** Parts of the Daily view that can be switched off in Board settings → Daily. */
+export const DAILY_PARTS = [
+  ["stats", "Header stats"],
+  ["unfinished", "Unfinished group"],
+  ["leftovers", "Yesterday's leftovers"],
+  ["questLinks", "Open quest page"],
+  ["questMove", "Move to quest"],
+  ["dragToQuest", "Drag onto a quest"],
+  ["priority", "Priority chip"],
+  ["dueDates", "Due dates"],
+  ["streak", "Day streak"],
+  ["sinkDone", "Finished sink down"],
+  ["cancelStep", "✕ cancelled step"],
+  ["addTask", "Add-task button"],
+] as const;
+export type DailyPart = (typeof DAILY_PARTS)[number][0];
 
 export type ViewMode = "board" | "journey" | "timeline" | "sprint" | "daily";
 export const VIEW_MODES: [ViewMode, string][] = [

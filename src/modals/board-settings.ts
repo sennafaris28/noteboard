@@ -9,6 +9,8 @@ import {
   PropertyDef,
   PropertyType,
   VIEW_MODES,
+  DAILY_PARTS,
+  DailyPart,
   JOURNEY_PARTS,
   JourneyPart,
 } from "../types";
@@ -179,6 +181,27 @@ export class BoardSettingsModal extends NkModal {
         else hidden.add(part);
         this.config.journeyHidden = JOURNEY_PARTS.map(([p]) => p).filter((p) => hidden.has(p));
         if (!this.config.journeyHidden.length) delete this.config.journeyHidden;
+        chip.toggleClass("is-on", !hidden.has(part));
+        this.onChange();
+      });
+    }
+
+    // --- Daily elements ---
+    contentEl.createEl("h4", { text: "Daily" });
+    contentEl.createDiv({
+      cls: "setting-item-description nk-settings-note",
+      text: "Pick what the Daily view shows and does. Lit chips are on; click one to switch it off.",
+    });
+    const dparts = contentEl.createDiv({ cls: "nk-toggle-grid" });
+    for (const [part, label] of DAILY_PARTS) {
+      const chip = dparts.createDiv({ cls: "nk-toggle-chip", text: label });
+      chip.toggleClass("is-on", !(this.config.dailyHidden ?? []).includes(part));
+      chip.addEventListener("click", () => {
+        const hidden = new Set<DailyPart>(this.config.dailyHidden ?? []);
+        if (hidden.has(part)) hidden.delete(part);
+        else hidden.add(part);
+        this.config.dailyHidden = DAILY_PARTS.map(([p]) => p).filter((p) => hidden.has(p));
+        if (!this.config.dailyHidden.length) delete this.config.dailyHidden;
         chip.toggleClass("is-on", !hidden.has(part));
         this.onChange();
       });

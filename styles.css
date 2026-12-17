@@ -2096,7 +2096,7 @@ body {
 .nk-dy-tdue.is-overdue { color: #e5484d; }
 .nk-dy-add {
   flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
-  width: 22px; height: 22px; border-radius: 6px; cursor: pointer;
+  width: 20px; height: 20px; border-radius: 6px; cursor: pointer;
   color: var(--nk-add, var(--interactive-accent));
   border: none;
   background: var(--nk-add-box, var(--background-secondary));
@@ -2104,9 +2104,10 @@ body {
   opacity: 0.55; transition: opacity 0.1s, box-shadow 0.1s, transform 0.1s;
 }
 .nk-dy-add:hover { box-shadow: var(--nk-add-shadow-hover, 0 3px 8px rgba(0, 0, 0, 0.35)); transform: translateY(-1px); }
-.nk-dy-add svg { width: 14px; height: 14px; stroke-width: 2.6px; }
+.nk-dy-add svg { width: 13px; height: 13px; stroke-width: 3px; }
 .nk-dy-trow:hover .nk-dy-add, .nk-touch .nk-dy-add, .nk-dy-trow.is-planned .nk-dy-add { opacity: 1; }
-.nk-dy-trow.is-planned .nk-dy-add { color: var(--text-on-accent); background: var(--interactive-accent); }
+/* One look for every ticked box in Daily: tree "planned" ✓ and Today's done ✓ */
+.nk-dy-trow.is-planned .nk-dy-add { color: var(--nk-check-fg, #fff); background: var(--nk-check, #448361); }
 .nk-dy-empty { padding: 16px; font-size: 13px; color: var(--text-muted); }
 
 /* The day's plan */
@@ -2158,7 +2159,7 @@ body {
   border: 2px solid var(--text-faint); color: var(--text-on-accent);
 }
 .nk-dy-check:hover { border-color: var(--interactive-accent); }
-.nk-dy-check.is-on { background: #448361; border-color: #448361; }
+.nk-dy-check.is-on { color: var(--nk-check-fg, #fff); background: var(--nk-check, #448361); border-color: var(--nk-check, #448361); }
 .nk-dy-check.is-cancelled { background: #8b8d91; border-color: #8b8d91; }
 .nk-dy-check svg { width: 13px; height: 13px; stroke-width: 3px; }
 .nk-dy-imain { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -2191,8 +2192,29 @@ body {
 .nk-has-icon { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .nk-btn-icon { display: inline-flex; flex: 0 0 auto; }
 .nk-btn-icon svg { width: 14px; height: 14px; stroke-width: 2.2px; }
-.nk-seg-btn .nk-btn-icon { opacity: 0.75; }
-.nk-seg-btn.is-active .nk-btn-icon { opacity: 1; color: var(--interactive-accent); }
+/* Each tab's icon has its own colour (dim when idle, full when picked) instead of all-accent blue. */
+.nk-seg-btn .nk-btn-icon { opacity: 0.7; color: var(--nk-seg-c, var(--text-muted)); }
+.nk-seg-btn:hover .nk-btn-icon,
+.nk-seg-btn.is-active .nk-btn-icon { opacity: 1; }
+.nk-seg-btn[data-seg="board"]    { --nk-seg-c: #7aa2ff; }
+.nk-seg-btn[data-seg="journey"]  { --nk-seg-c: #f0a35e; }
+.nk-seg-btn[data-seg="timeline"] { --nk-seg-c: #b48cf0; }
+.nk-seg-btn[data-seg="sprint"]   { --nk-seg-c: #f2d36b; }
+.nk-seg-btn[data-seg="daily"]    { --nk-seg-c: #5fd3a8; }
+.nk-seg-btn[data-seg="quest"]    { --nk-seg-c: #f0a35e; }
+.nk-seg-btn[data-seg="status"]   { --nk-seg-c: #7aa2ff; }
+.nk-seg-btn[data-seg="rows"],
+.nk-seg-btn[data-seg="week"]     { --nk-seg-c: #5fd3a8; }
+.nk-seg-btn[data-seg="weeks"],
+.nk-seg-btn[data-seg="month"]    { --nk-seg-c: #f2a7c3; }
+.nk-seg-btn[data-seg="quarter"]  { --nk-seg-c: #b48cf0; }
+/* Light theme: deeper shades so they read on white. */
+.theme-light .nk-seg-btn[data-seg="board"], .theme-light .nk-seg-btn[data-seg="status"] { --nk-seg-c: #3b6fe0; }
+.theme-light .nk-seg-btn[data-seg="journey"], .theme-light .nk-seg-btn[data-seg="quest"] { --nk-seg-c: #c46a1c; }
+.theme-light .nk-seg-btn[data-seg="timeline"], .theme-light .nk-seg-btn[data-seg="quarter"] { --nk-seg-c: #7d4fd0; }
+.theme-light .nk-seg-btn[data-seg="sprint"] { --nk-seg-c: #b08a00; }
+.theme-light .nk-seg-btn[data-seg="daily"], .theme-light .nk-seg-btn[data-seg="rows"], .theme-light .nk-seg-btn[data-seg="week"] { --nk-seg-c: #1f9a6e; }
+.theme-light .nk-seg-btn[data-seg="weeks"], .theme-light .nk-seg-btn[data-seg="month"] { --nk-seg-c: #c2477a; }
 
 /* ---- Highlight by priority (or any select picked in Board settings) ----
    A soft wash in the option's colour over the card; chips/stripes stay on top. */
@@ -2221,3 +2243,11 @@ body {
   background: var(--nk-bg); color: var(--nk-fg, var(--text-muted));
 }
 .nk-dy-tfrom { flex: 0 0 auto; font-size: 11px; color: var(--nk-parked, #d9902f); }
+
+/* Daily: quest pills/chips that open the quest page or a move menu */
+.nk-daily .is-link { cursor: pointer; }
+.nk-daily .nk-col-pill.is-link:hover,
+.nk-daily .nk-chip.is-link:hover,
+.nk-daily .nk-dy-tquest.is-link:hover { filter: brightness(1.15); text-decoration: underline; text-underline-offset: 2px; }
+/* Drop a task on a quest header to move it there */
+.nk-dy-ghead.is-drop-target { background: hsla(var(--interactive-accent-hsl), 0.22); border-radius: 8px; }
