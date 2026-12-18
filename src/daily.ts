@@ -106,8 +106,8 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
   const closed = (c: Card) => ctx.isDone(c) || ctx.isAbandoned(c);
   const off = new Set(ctx.config.dailyHidden ?? []);
   const on = (part: DailyPart) => !off.has(part);
-  // Finished tasks sink below the open ones (each keeps its own order).
-  const shown = on("sinkDone") ? [...plan.filter((c) => !closed(c)), ...plan.filter(closed)] : plan;
+  // Ticking a task off never moves it: the list keeps the day's own order.
+  const shown = plan;
 
   /** Quest chip/pill click: open the quest page and/or move the task to another quest. */
   const questMenu = (e: MouseEvent, c: Card) => {
@@ -271,7 +271,7 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
   for (const key of keys) {
     const tasks = ctx.cards
       .filter((c) => (c.quest ?? INBOX) === key && inTree(c) && !lifted.has(c.path))
-      .sort((a, b) => Number(closed(a)) - Number(closed(b)) || a.title.localeCompare(b.title));
+      .sort((a, b) => a.title.localeCompare(b.title));
     if (!tasks.length) continue;
     const quest = ctx.quests.find((q) => q.name === key);
     const group = groups.createDiv({ cls: "nk-dy-group" });

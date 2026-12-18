@@ -138,7 +138,6 @@ export const DAILY_PARTS = [
   ["priority", "Priority chip"],
   ["dueDates", "Due dates"],
   ["streak", "Day streak"],
-  ["sinkDone", "Finished sink down"],
   ["cancelStep", "✕ cancelled step"],
   ["addTask", "Add-task button"],
 ] as const;
