@@ -1,6 +1,6 @@
 {
   "name": "noteboard",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "description": "A Notion-style kanban board for Obsidian where every card is a markdown note.",
   "main": "main.js",
   "scripts": {

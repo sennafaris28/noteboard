@@ -21,6 +21,7 @@
    (on body / .theme-dark) to match their palette; unset, the defaults apply.
      --nk-surface       quiet surface: columns, panels, banner   (#1e2127)
      --nk-raised        raised surface: cards, fields            (#272b31)
+     --nk-toolbar-bg    board header bar (title, tabs, search)   (#212427)
      --nk-raised-hover  raised surface on hover        (theme hover tint)
      --nk-accent-2      "today" markers                    (theme accent)
      --nk-on-accent-2   text on --nk-accent-2                       (#fff)
@@ -47,6 +48,8 @@
   box-shadow: 0 6px 8px -6px rgba(15, 15, 15, 0.22);
 }
 .theme-dark .nk-toolbar {
+  /* A shade lighter than the board, so the header reads as its own bar. */
+  background: var(--nk-toolbar-bg, #212427);
   box-shadow: 0 6px 10px -6px rgba(0, 0, 0, 0.55);
 }
 .nk-title {
