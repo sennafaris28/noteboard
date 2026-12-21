@@ -49,6 +49,10 @@ onto a quest's header in the tree. Every Daily part can be switched off in **Boa
 Unfinished group, yesterday's leftovers, open quest page, move to quest, drag onto a quest, priority chip, due dates,
 day streak, the ✕ cancelled step and the add-task button.
 
+To move a task to another day (say you planned it on the wrong one), hover it in the Today list and click the
+📅 button, then pick the day. If the task was finished on the day it leaves, its Closed date moves with it, so
+Sprint counts it on the right day.
+
 ### Created time and timer
 
 Every card shows when it was created (🕒 `17/12 14:02`). A task's **timer** starts the moment you type the first

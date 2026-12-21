@@ -19,9 +19,9 @@
 /* ---------- Theme hooks ----------
    NoteBoard draws its dark surfaces from these variables. Themes can set them
    (on body / .theme-dark) to match their palette; unset, the defaults apply.
-     --nk-surface       quiet surface: columns, panels, banner   (#1e2127)
-     --nk-raised        raised surface: cards, fields            (#272b31)
-     --nk-toolbar-bg    board header bar (title, tabs, search)   (#212427)
+     --nk-surface       quiet surface: columns, panels, banner   (--background-primary-alt)
+     --nk-raised        raised surface: cards, fields            (--background-secondary-alt)
+     --nk-toolbar-bg    board header bar (title, tabs, search)   (--background-secondary)
      --nk-raised-hover  raised surface on hover        (theme hover tint)
      --nk-accent-2      "today" markers                    (theme accent)
      --nk-on-accent-2   text on --nk-accent-2                       (#fff)
@@ -48,8 +48,9 @@
   box-shadow: 0 6px 8px -6px rgba(15, 15, 15, 0.22);
 }
 .theme-dark .nk-toolbar {
-  /* A shade lighter than the board, so the header reads as its own bar. */
-  background: var(--nk-toolbar-bg, #212427);
+  /* A shade lighter than the board, so the header reads as its own bar
+     (the theme's secondary background unless it sets --nk-toolbar-bg). */
+  background: var(--nk-toolbar-bg, var(--background-secondary));
   box-shadow: 0 6px 10px -6px rgba(0, 0, 0, 0.55);
 }
 .nk-title {
@@ -125,7 +126,7 @@
 }
 .theme-dark .nk-column {
   /* Quiet column leaning toward the board — clearly below the card tone. */
-  background: var(--nk-surface, #1e2127);
+  background: var(--nk-surface, var(--background-primary-alt));
   box-shadow:
     0 1px 2px rgba(0, 0, 0, calc(0.15 * var(--nk-col-shadow))),
     0 6px 16px rgba(0, 0, 0, calc(0.175 * var(--nk-col-shadow)));
@@ -239,7 +240,7 @@
 .nk-card-menu-btn svg { width: 16px; height: 16px; }
 .theme-dark .nk-card {
   /* A step lighter than the column so cards clearly float above it. */
-  background: var(--nk-raised, #272b31);
+  background: var(--nk-raised, var(--background-secondary-alt));
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 .nk-card:hover { background: var(--background-modifier-hover); }
@@ -547,7 +548,7 @@
   box-shadow: 0 1px 2px rgba(15, 15, 15, 0.04), 0 4px 12px rgba(15, 15, 15, 0.05);
 }
 .theme-dark .nk-card-modal-panel {
-  background: var(--nk-surface, #1e2127);
+  background: var(--nk-surface, var(--background-primary-alt));
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15), 0 6px 16px rgba(0, 0, 0, 0.18);
 }
 /* Properties in two columns side by side; one column when the card is narrow. */
@@ -575,7 +576,7 @@
   transition: background 0.08s, box-shadow 0.08s;
 }
 .theme-dark .nk-card-modal-panel .nk-prop-value {
-  background: var(--nk-raised, #272b31);
+  background: var(--nk-raised, var(--background-secondary-alt));
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 .nk-card-modal-panel .nk-prop-value:hover { background: var(--background-modifier-hover); }
@@ -620,7 +621,7 @@
 .theme-dark .nk-card-modal .nk-card-render,
 .theme-dark .nk-card-modal .nk-card-editor-host,
 .theme-dark .nk-card-modal .nk-card-body {
-  background: var(--nk-surface, #1e2127);
+  background: var(--nk-surface, var(--background-primary-alt));
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15), 0 6px 16px rgba(0, 0, 0, 0.18);
 }
 .nk-card-modal .nk-card-editor-host .workspace-leaf-content,
@@ -804,7 +805,7 @@
   background: var(--background-secondary);
   box-shadow: 0 1px 3px rgba(15, 15, 15, 0.12);
 }
-.theme-dark .nk-seg-btn.is-active { background: var(--nk-raised, #272b31); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
+.theme-dark .nk-seg-btn.is-active { background: var(--nk-raised, var(--background-secondary-alt)); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
 .nk-seg-solo { background: var(--background-modifier-form-field); padding: 5px 10px; }
 
 /* Quest label on a card (status-grouped board) */
@@ -833,8 +834,8 @@
   --nk-tl-label-shadow: 6px 0 14px -6px rgba(15, 15, 15, 0.18);
 }
 .theme-dark .nk-tl-grid {
-  --nk-tl-surface: var(--nk-surface, #1e2127);
-  --nk-tl-card: var(--nk-raised, #272b31);
+  --nk-tl-surface: var(--nk-surface, var(--background-primary-alt));
+  --nk-tl-card: var(--nk-raised, var(--background-secondary-alt));
   --nk-tl-faint: rgba(255, 255, 255, 0.03);
   --nk-tl-major: rgba(255, 255, 255, 0.075);
   --nk-tl-label-shadow: 8px 0 16px -6px rgba(0, 0, 0, 0.55);
@@ -1229,7 +1230,7 @@
   font-size: 12.5px;
   user-select: none;
 }
-.theme-dark .nk-quest-banner { background: var(--nk-surface, #1e2127); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
+.theme-dark .nk-quest-banner { background: var(--nk-surface, var(--background-primary-alt)); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
 .nk-card-modal .nk-quest-banner { margin: 0 0 12px; }
 .nk-qb-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .nk-qb-pill { display: inline-flex; align-items: center; gap: 5px; flex: 0 1 auto; min-width: 0; }
@@ -1301,7 +1302,7 @@
   opacity: 0.75;
   z-index: 1;
 }
-.theme-dark .nk-qb-diamond { box-shadow: 0 0 0 2px var(--nk-surface, #1e2127); }
+.theme-dark .nk-qb-diamond { box-shadow: 0 0 0 2px var(--nk-surface, var(--background-primary-alt)); }
 .nk-qb-diamond:hover { opacity: 1; }
 .nk-qb-diamond.is-done { opacity: 0.4; }
 .nk-qb-diamond.is-overdue { box-shadow: 0 0 0 2px var(--background-primary-alt), 0 0 0 3.5px #e5534b; }
@@ -1340,8 +1341,8 @@
   --nk-jr-faint: rgba(0, 0, 0, 0.1);
 }
 .theme-dark .nk-jr {
-  --nk-jr-surface: var(--nk-surface, #1e2127);
-  --nk-jr-card: var(--nk-raised, #272b31);
+  --nk-jr-surface: var(--nk-surface, var(--background-primary-alt));
+  --nk-jr-card: var(--nk-raised, var(--background-secondary-alt));
   --nk-jr-faint: rgba(255, 255, 255, 0.09);
 }
 .nk-jr-inner { padding: 14px 0 40px; }
@@ -1947,8 +1948,8 @@ body {
 }
 .theme-dark {
   --nk-add: #8fe3bf; /* pastel mint */
-  --nk-add-box: color-mix(in srgb, var(--nk-add) 9%, #30353d);
-  --nk-add-box-hover: color-mix(in srgb, var(--nk-add) 16%, #363c45);
+  --nk-add-box: color-mix(in srgb, var(--nk-add) 9%, var(--nk-raised, var(--background-secondary-alt)));
+  --nk-add-box-hover: color-mix(in srgb, var(--nk-add) 16%, var(--nk-raised-hover, var(--background-secondary-alt)));
   --nk-add-line: color-mix(in srgb, var(--nk-add) 40%, transparent);
 }
 
@@ -2032,8 +2033,8 @@ body {
   --nk-dy-card: var(--background-secondary);
 }
 .theme-dark .nk-daily {
-  --nk-dy-surface: var(--nk-surface, #1e2127);
-  --nk-dy-card: var(--nk-raised, #272b31);
+  --nk-dy-surface: var(--nk-surface, var(--background-primary-alt));
+  --nk-dy-card: var(--nk-raised, var(--background-secondary-alt));
 }
 .nk-dy-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 12px 16px 8px; }
 .nk-dy-rel { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }

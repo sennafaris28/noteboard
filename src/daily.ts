@@ -4,6 +4,7 @@ import { BoardConfig, Card, DailyPart, INBOX, Quest, TASK_DUE, TASK_PLANNED } fr
 import { applyColor } from "./colors";
 import { applyHighlight, highlightChip } from "./highlight";
 import { renderTimeChips } from "./timer";
+import { isCalendarOpenFor, openCalendar } from "./calendar";
 import { addDays, dayNum, formatDMY, parseDate, shortDate, toISO, today } from "./dates";
 import { randomIconFor } from "./modals/emoji-picker";
 import { onHold } from "./touch";
@@ -69,6 +70,8 @@ export interface DailyCtx {
   /** Add `cards` to the plan of `iso` (just before task path `before`, else at the end). */
   plan(cards: Card[], iso: string, before?: string | null): void;
   unplan(card: Card, iso: string): void;
+  /** Move a task's plan from day `from` to day `to` (a closed task's Closed date follows). */
+  moveDay(card: Card, from: string, to: string): void;
   /** Move an already-planned task within the day's list. */
   reorder(path: string, iso: string, before: string | null): void;
   setStatus(card: Card, status: string): void;
@@ -447,6 +450,21 @@ export function renderDaily(root: HTMLElement, ctx: DailyCtx): void {
         attr: { title: `Also planned on ${streak} earlier day${streak > 1 ? "s" : ""}` },
       });
     }
+
+    const move = item.createDiv({ cls: "nk-icon-btn nk-sm nk-dy-remove nk-dy-moveday" });
+    setIcon(move, "calendar-days");
+    move.setAttr("aria-label", "Move to another day");
+    move.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (isCalendarOpenFor(move)) return;
+      openCalendar({
+        anchor: move,
+        value: day,
+        onPick: (d) => {
+          if (d && toISO(d) !== iso) ctx.moveDay(c, iso, toISO(d));
+        },
+      });
+    });
 
     const remove = item.createDiv({ cls: "nk-icon-btn nk-sm nk-dy-remove" });
     setIcon(remove, "x");

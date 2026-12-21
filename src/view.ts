@@ -12,6 +12,7 @@ import {
 } from "obsidian";
 import { SEG_ICONS, withIcon } from "./icons";
 import { renderTimeChips, tickTimers } from "./timer";
+import { TASK_CLOSED } from "./intake";
 import { applyHighlight, highlightChip, highlightProp } from "./highlight";
 import {
   BoardConfig,
@@ -489,6 +490,7 @@ export class KanbanView extends TextFileView {
         void this.planDay(list, iso, true, before);
       },
       unplan: (c, iso) => void this.planDay([c], iso, false),
+      moveDay: (c, from, to) => void this.moveDay(c, from, to),
       reorder: (path, iso, before) => {
         seedOrder(iso);
         this.placeInDay(iso, [path], before);
@@ -565,6 +567,31 @@ export class KanbanView extends TextFileView {
       } finally {
         for (const c of cards) this.pendingPlanned.delete(c.path);
       }
+    });
+  }
+
+  /**
+   * Move a task from one day's plan to another (one undo step). If it was closed
+   * on the day it leaves, its Closed date moves too, so Sprint counts it there.
+   */
+  private async moveDay(card: Card, from: string, to: string): Promise<void> {
+    return this.track("Move to another day", async (tx) => {
+      const days = withPlanned(withPlanned(plannedDays(card), from, false), to, true);
+      this.pendingPlanned.set(card.path, days);
+      const list = this.config.dailyOrder?.[from];
+      if (list) this.config.dailyOrder![from] = list.filter((p) => p !== card.path);
+      this.placeInDay(to, [card.path], null);
+      this.commit();
+      const closed = isDone(this.config, card) || isAbandoned(this.config, card);
+      const moveClosed = closed && String(card.props[TASK_CLOSED] ?? "").slice(0, 10) === from;
+      try {
+        await tx.frontmatter(card.file);
+        await writeProp(this.app, card.file, TASK_PLANNED, days);
+        if (moveClosed) await writeProp(this.app, card.file, TASK_CLOSED, to);
+      } finally {
+        this.pendingPlanned.delete(card.path);
+      }
+      new Notice(`Moved "${card.title}" to ${formatDMY(parseDate(to)!)}.`);
     });
   }
 
