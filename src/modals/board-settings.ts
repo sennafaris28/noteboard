@@ -212,7 +212,7 @@ export class BoardSettingsModal extends NkModal {
     contentEl.createEl("h4", { text: "Created & timer" });
     contentEl.createDiv({
       cls: "setting-item-description nk-settings-note",
-      text: "The timer starts at the first character typed in a task's note and stops at its next status change. Lit chips are on; click one to switch it off.",
+      text: "Timers are opt-in: start one from a task's menu or its Timer row. It runs from the first character typed in the note to the next status change. \"Timer on every task\" gives all tasks one (switch it off per task). Lit chips are on; click one to switch it.",
     });
     const tparts = contentEl.createDiv({ cls: "nk-toggle-grid" });
     for (const [part, label] of TIME_PARTS) {
@@ -228,6 +228,14 @@ export class BoardSettingsModal extends NkModal {
         this.onChange();
       });
     }
+    const all = tparts.createDiv({ cls: "nk-toggle-chip", text: "Timer on every task" });
+    all.toggleClass("is-on", !!this.config.timerAll);
+    all.addEventListener("click", () => {
+      if (this.config.timerAll) delete this.config.timerAll;
+      else this.config.timerAll = true;
+      all.toggleClass("is-on", !!this.config.timerAll);
+      this.onChange();
+    });
 
     // --- Sprints ---
     contentEl.createEl("h4", { text: "Sprints" });
@@ -291,7 +299,7 @@ export class BoardSettingsModal extends NkModal {
 
     new Setting(contentEl)
       .setName("Column shadow")
-      .setDesc("Drop-shadow strength (0 = flat, 100 = default, higher = more pop).")
+      .setDesc("Drop-shadow strength (0 = flat, 100 = default, higher = more pop). Only themes that draw column shadows (e.g. Pizdec Dark) use it.")
       .addSlider((s) =>
         s
           .setLimits(0, 200, 10)

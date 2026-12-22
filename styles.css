@@ -1,12 +1,16 @@
 /* ============================================================
    NoteBoard for Obsidian — styles
-   Aims to mirror Notion's board view in light & dark themes.
+   Function and layout only. Every colour, surface and border comes from
+   the active Obsidian theme's own variables (--background-*, --text-*,
+   --color-red/green/…, --interactive-accent), so NoteBoard follows whatever
+   theme is on. No drop shadows. A theme that wants a richer look styles the
+   .nk-* classes itself (Pizdec Dark does).
    ============================================================ */
 
 .nk-root {
   --nk-card-radius: 6px;
   --nk-col-width: 300px;
-  --nk-col-shadow: 1; /* multiplier, driven by board config (colShadow %) */
+  --nk-col-shadow: 1; /* multiplier from board config (colShadow %); only themes that draw column shadows use it */
   --nk-gap: 12px;
   padding: 0;
   height: 100%;
@@ -16,23 +20,6 @@
   font-size: 14px;
 }
 
-/* ---------- Theme hooks ----------
-   NoteBoard draws its dark surfaces from these variables. Themes can set them
-   (on body / .theme-dark) to match their palette; unset, the defaults apply.
-     --nk-surface       quiet surface: columns, panels, banner   (--background-primary-alt)
-     --nk-raised        raised surface: cards, fields            (--background-secondary-alt)
-     --nk-toolbar-bg    board header bar (title, tabs, search)   (--background-secondary)
-     --nk-raised-hover  raised surface on hover        (theme hover tint)
-     --nk-accent-2      "today" markers                    (theme accent)
-     --nk-on-accent-2   text on --nk-accent-2                       (#fff)
-     --nk-modal-bg      card modal background          (theme modal bg)
-   Quest, status and option colours never come from these. */
-.theme-dark .nk-card:hover,
-.theme-dark .nk-card-modal-panel .nk-prop-value:hover {
-  background: var(--nk-raised-hover, var(--background-modifier-hover));
-}
-.theme-dark .nk-card-modal { background-color: var(--nk-modal-bg, var(--modal-background)); }
-
 /* ---------- Toolbar ---------- */
 .nk-toolbar {
   display: flex;
@@ -40,18 +27,10 @@
   gap: 10px;
   padding: 10px 16px;
   flex: 0 0 auto;
-  /* Full-width header bar. Negative spread keeps the shadow a clean downward
-     line — no top/side bleed, so it reads as a bar, not a floating box. */
   position: relative;
   z-index: 5;
   background: var(--background-primary);
-  box-shadow: 0 6px 8px -6px rgba(15, 15, 15, 0.22);
-}
-.theme-dark .nk-toolbar {
-  /* A shade lighter than the board, so the header reads as its own bar
-     (the theme's secondary background unless it sets --nk-toolbar-bg). */
-  background: var(--nk-toolbar-bg, var(--background-secondary));
-  box-shadow: 0 6px 10px -6px rgba(0, 0, 0, 0.55);
+  border-bottom: 1px solid var(--background-modifier-border);
 }
 .nk-title {
   font-size: 18px;
@@ -114,33 +93,10 @@
   flex-direction: column;
   max-height: 100%;
   border-radius: 10px;
-  /* Column leans toward the board tone so it reads as a quiet surface; the
-     cards (lighter) and the shadow do the standing-out, not the column. */
-  background: var(--background-primary-alt);
-  border: none;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
   padding: 6px 6px 2px;
-  box-shadow:
-    0 1px 2px rgba(15, 15, 15, calc(0.04 * var(--nk-col-shadow))),
-    0 4px 12px rgba(15, 15, 15, calc(0.04 * var(--nk-col-shadow)));
   transition: box-shadow 0.12s, transform 0.12s;
-}
-.theme-dark .nk-column {
-  /* Quiet column leaning toward the board — clearly below the card tone. */
-  background: var(--nk-surface, var(--background-primary-alt));
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, calc(0.15 * var(--nk-col-shadow))),
-    0 6px 16px rgba(0, 0, 0, calc(0.175 * var(--nk-col-shadow)));
-}
-.nk-column:hover {
-  box-shadow:
-    0 2px 4px rgba(15, 15, 15, calc(0.05 * var(--nk-col-shadow))),
-    0 10px 24px rgba(15, 15, 15, calc(0.07 * var(--nk-col-shadow)));
-  transform: translateY(-1px);
-}
-.theme-dark .nk-column:hover {
-  box-shadow:
-    0 2px 4px rgba(0, 0, 0, calc(0.175 * var(--nk-col-shadow))),
-    0 12px 28px rgba(0, 0, 0, calc(0.25 * var(--nk-col-shadow)));
 }
 .nk-column.nk-col-drop { background: var(--background-modifier-hover); }
 .nk-column.nk-col-dragging { opacity: 0.5; }
@@ -210,12 +166,10 @@
 /* ---------- Card ---------- */
 .nk-card {
   position: relative;
-  /* Cards are the lighter, floating surface that sits above the quiet column. */
-  background: var(--background-secondary);
-  border: none;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
   border-radius: var(--nk-card-radius);
   padding: 8px 10px;
-  box-shadow: 0 1px 2px rgba(15, 15, 15, 0.08);
   cursor: pointer;
   transition: background 0.08s, box-shadow 0.08s;
 }
@@ -238,11 +192,6 @@
 .nk-card:hover .nk-card-menu-btn { opacity: 1; }
 .nk-card-menu-btn:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
 .nk-card-menu-btn svg { width: 16px; height: 16px; }
-.theme-dark .nk-card {
-  /* A step lighter than the column so cards clearly float above it. */
-  background: var(--nk-raised, var(--background-secondary-alt));
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-}
 .nk-card:hover { background: var(--background-modifier-hover); }
 .nk-card.nk-card-dragging { opacity: 0.4; }
 .nk-card-title {
@@ -337,29 +286,33 @@
 .nk-chip-x:hover { opacity: 1; }
 .nk-chip-x svg { width: 11px; height: 11px; }
 
-/* ---------- Color palette (light) ---------- */
-.nk-color-default { --nk-bg: rgba(135,131,120,0.15); --nk-fg: var(--text-normal); }
-.nk-color-gray   { --nk-bg: #e3e2e0; --nk-fg: #37352f; }
-.nk-color-brown  { --nk-bg: #eee0da; --nk-fg: #442a1e; }
-.nk-color-orange { --nk-bg: #fadec9; --nk-fg: #693c23; }
-.nk-color-yellow { --nk-bg: #fdecc8; --nk-fg: #604a1f; }
-.nk-color-green  { --nk-bg: #dbeddb; --nk-fg: #1c3829; }
-.nk-color-blue   { --nk-bg: #d3e5ef; --nk-fg: #183347; }
-.nk-color-purple { --nk-bg: #e8deee; --nk-fg: #412454; }
-.nk-color-pink   { --nk-bg: #f5e0e9; --nk-fg: #5c1f41; }
-.nk-color-red    { --nk-bg: #ffe2dd; --nk-fg: #5d1715; }
+/* ---------- Option colours ----------
+   Tints of the theme's own palette (--color-red, --color-green, …) mixed into its
+   background, so they suit light and dark themes alike. A theme can restyle any
+   .nk-color-* by setting --nk-bg (fill) and --nk-fg (text). */
+.nk-color-default { --nk-bg: var(--background-modifier-hover); --nk-fg: var(--text-normal); }
+.nk-color-gray    { --nk-bg: color-mix(in srgb, var(--text-faint) 30%, var(--background-primary)); --nk-fg: var(--text-normal); }
+.nk-color-brown   { --nk-bg: color-mix(in srgb, color-mix(in srgb, var(--color-orange), var(--text-faint)) 35%, var(--background-primary)); --nk-fg: var(--text-normal); }
+.nk-color-orange  { --nk-bg: color-mix(in srgb, var(--color-orange) 30%, var(--background-primary)); --nk-fg: var(--text-normal); }
+.nk-color-yellow  { --nk-bg: color-mix(in srgb, var(--color-yellow) 30%, var(--background-primary)); --nk-fg: var(--text-normal); }
+.nk-color-green   { --nk-bg: color-mix(in srgb, var(--color-green) 30%, var(--background-primary)); --nk-fg: var(--text-normal); }
+.nk-color-blue    { --nk-bg: color-mix(in srgb, var(--color-blue) 30%, var(--background-primary)); --nk-fg: var(--text-normal); }
+.nk-color-purple  { --nk-bg: color-mix(in srgb, var(--color-purple) 30%, var(--background-primary)); --nk-fg: var(--text-normal); }
+.nk-color-pink    { --nk-bg: color-mix(in srgb, var(--color-pink) 30%, var(--background-primary)); --nk-fg: var(--text-normal); }
+.nk-color-red     { --nk-bg: color-mix(in srgb, var(--color-red) 30%, var(--background-primary)); --nk-fg: var(--text-normal); }
+/* Strong versions, for the priority highlight wash (see highlight.ts). */
+body {
+  --nk-tint-gray: var(--text-faint);
+  --nk-tint-brown: color-mix(in srgb, var(--color-orange), var(--text-faint));
+  --nk-tint-orange: var(--color-orange);
+  --nk-tint-yellow: var(--color-yellow);
+  --nk-tint-green: var(--color-green);
+  --nk-tint-blue: var(--color-blue);
+  --nk-tint-purple: var(--color-purple);
+  --nk-tint-pink: var(--color-pink);
+  --nk-tint-red: var(--color-red);
+}
 
-/* ---------- Color palette (dark) ---------- */
-.theme-dark .nk-color-default { --nk-bg: rgba(255,255,255,0.055); --nk-fg: var(--text-normal); }
-.theme-dark .nk-color-gray   { --nk-bg: #5a5a5a; --nk-fg: #e6e6e4; }
-.theme-dark .nk-color-brown  { --nk-bg: #603b2c; --nk-fg: #eadfd9; }
-.theme-dark .nk-color-orange { --nk-bg: #854c1d; --nk-fg: #f8e0cd; }
-.theme-dark .nk-color-yellow { --nk-bg: #89632a; --nk-fg: #faeccb; }
-.theme-dark .nk-color-green  { --nk-bg: #2b593f; --nk-fg: #d7ecd9; }
-.theme-dark .nk-color-blue   { --nk-bg: #28456c; --nk-fg: #d2e4f0; }
-.theme-dark .nk-color-purple { --nk-bg: #492f64; --nk-fg: #e6ddee; }
-.theme-dark .nk-color-pink   { --nk-bg: #69314c; --nk-fg: #f4dfe9; }
-.theme-dark .nk-color-red    { --nk-bg: #6e3630; --nk-fg: #ffe0db; }
 
 /* ============================================================
    Card peek modal
@@ -526,30 +479,23 @@
 /* Solid footer buttons: red (Delete), green (Open as note), blue (OK) */
 .nk-card-modal button.nk-btn {
   border: none;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-  color: #fff;
+  color: var(--text-on-accent);
   font-weight: 600;
   padding: 6px 16px;
   cursor: pointer;
   transition: filter 0.1s, box-shadow 0.1s;
 }
-.nk-card-modal button.nk-btn:hover { filter: brightness(1.1); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
-.nk-card-modal button.nk-btn-red { background: #d64545; }
-.nk-card-modal button.nk-btn-green { background: #2e9e5b; }
+.nk-card-modal button.nk-btn:hover { filter: brightness(1.1); }
+.nk-card-modal button.nk-btn-red { background: var(--color-red); }
+.nk-card-modal button.nk-btn-green { background: var(--color-green); }
 .nk-card-modal button.nk-btn-blue { background: var(--interactive-accent); }
 
-/* ---------- Raised fields (same depth language as the board) ----------
-   Quiet panel = column tone; each value = card tone, floating on it. */
+/* ---------- Property fields: a panel of fields, two columns ---------- */
 .nk-card-modal-panel {
   margin: 0 0 14px;
   padding: 10px 12px 8px;
   border-radius: 10px;
-  background: var(--background-primary-alt);
-  box-shadow: 0 1px 2px rgba(15, 15, 15, 0.04), 0 4px 12px rgba(15, 15, 15, 0.05);
-}
-.theme-dark .nk-card-modal-panel {
-  background: var(--nk-surface, var(--background-primary-alt));
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15), 0 6px 16px rgba(0, 0, 0, 0.18);
+  background: var(--background-secondary);
 }
 /* Properties in two columns side by side; one column when the card is narrow. */
 .nk-card-modal-panel { container-type: inline-size; }
@@ -571,17 +517,13 @@
   min-height: 32px;
   padding: 0 4px;
   border-radius: 6px;
-  background: var(--background-secondary);
-  box-shadow: 0 1px 2px rgba(15, 15, 15, 0.08);
+  background: var(--background-primary);
   transition: background 0.08s, box-shadow 0.08s;
-}
-.theme-dark .nk-card-modal-panel .nk-prop-value {
-  background: var(--nk-raised, var(--background-secondary-alt));
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--background-modifier-border);
 }
 .nk-card-modal-panel .nk-prop-value:hover { background: var(--background-modifier-hover); }
 .nk-card-modal-panel .nk-prop-value:focus-within {
-  box-shadow: 0 0 0 2px var(--interactive-accent), 0 2px 6px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 0 0 2px var(--interactive-accent);
 }
 /* The field itself is the surface now; inner controls stay flat. */
 .nk-card-modal-panel .nk-prop-value input[type="text"],
@@ -598,9 +540,7 @@
 .nk-card-modal-panel .nk-add-prop { margin-left: -2px; }
 /* Read-only Created: plain text on the panel, no field to click. */
 .nk-card-modal-panel .nk-prop-readonly .nk-prop-value,
-.nk-card-modal-panel .nk-prop-readonly .nk-prop-value:hover,
-.theme-dark .nk-card-modal-panel .nk-prop-readonly .nk-prop-value,
-.theme-dark .nk-card-modal-panel .nk-prop-readonly .nk-prop-value:hover {
+.nk-card-modal-panel .nk-prop-readonly .nk-prop-value:hover {
   padding: 0 8px;
   background: transparent;
   box-shadow: none;
@@ -609,20 +549,13 @@
   cursor: default;
 }
 
-/* Body editor: a raised sheet instead of a bordered box. */
+/* Body editor */
 .nk-card-modal .nk-card-render,
 .nk-card-modal .nk-card-editor-host,
 .nk-card-modal .nk-card-body {
-  border: none;
+  border: 1px solid var(--background-modifier-border);
   border-radius: 10px;
-  background: var(--background-secondary);
-  box-shadow: 0 1px 2px rgba(15, 15, 15, 0.06), 0 4px 12px rgba(15, 15, 15, 0.06);
-}
-.theme-dark .nk-card-modal .nk-card-render,
-.theme-dark .nk-card-modal .nk-card-editor-host,
-.theme-dark .nk-card-modal .nk-card-body {
-  background: var(--nk-surface, var(--background-primary-alt));
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15), 0 6px 16px rgba(0, 0, 0, 0.18);
+  background: var(--background-primary);
 }
 .nk-card-modal .nk-card-editor-host .workspace-leaf-content,
 .nk-card-modal .nk-card-editor-host .view-content,
@@ -656,7 +589,6 @@
 .nk-cp-label { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
 .nk-cp-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .nk-cp-chip { cursor: pointer; transition: transform 0.06s; }
-.nk-cp-chip:hover { transform: translateY(-1px); }
 .nk-chip.is-sel { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
 .nk-cp-mono, .nk-cp-preview { font-family: var(--font-monospace); text-transform: lowercase; }
 /* Custom…: an outlined pill, not a colour. */
@@ -700,7 +632,6 @@
   height: 18px;
   border-radius: 50%;
   border: 2px solid #fff;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.5);
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
@@ -802,10 +733,8 @@
 .nk-seg-solo:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
 .nk-seg-btn.is-active {
   color: var(--text-normal);
-  background: var(--background-secondary);
-  box-shadow: 0 1px 3px rgba(15, 15, 15, 0.12);
+  background: var(--background-primary);
 }
-.theme-dark .nk-seg-btn.is-active { background: var(--nk-raised, var(--background-secondary-alt)); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
 .nk-seg-solo { background: var(--background-modifier-form-field); padding: 5px 10px; }
 
 /* Quest label on a card (status-grouped board) */
@@ -827,18 +756,11 @@
   position: relative;
   min-height: 100%;
   padding-bottom: 32px;
-  --nk-tl-surface: var(--background-primary-alt);
-  --nk-tl-card: var(--background-secondary);
-  --nk-tl-faint: rgba(0, 0, 0, 0.04);
-  --nk-tl-major: rgba(0, 0, 0, 0.09);
-  --nk-tl-label-shadow: 6px 0 14px -6px rgba(15, 15, 15, 0.18);
-}
-.theme-dark .nk-tl-grid {
-  --nk-tl-surface: var(--nk-surface, var(--background-primary-alt));
-  --nk-tl-card: var(--nk-raised, var(--background-secondary-alt));
-  --nk-tl-faint: rgba(255, 255, 255, 0.03);
-  --nk-tl-major: rgba(255, 255, 255, 0.075);
-  --nk-tl-label-shadow: 8px 0 16px -6px rgba(0, 0, 0, 0.55);
+  --nk-tl-surface: var(--background-secondary);
+  --nk-tl-card: var(--background-primary);
+  --nk-tl-faint: color-mix(in srgb, var(--background-modifier-border) 50%, transparent);
+  --nk-tl-major: var(--background-modifier-border);
+  --nk-tl-label-shadow: none;
 }
 
 /* ---- Gridlines, axis, today, hover cursor */
@@ -853,9 +775,8 @@
   display: flex;
   height: 34px;
   background: var(--background-primary);
-  box-shadow: 0 6px 8px -6px rgba(15, 15, 15, 0.2);
+  border-bottom: 1px solid var(--background-modifier-border);
 }
-.theme-dark .nk-tl-axis { box-shadow: 0 6px 10px -6px rgba(0, 0, 0, 0.55); }
 .nk-tl-corner {
   position: sticky;
   left: 0;
@@ -892,7 +813,7 @@
   z-index: 3;
   pointer-events: none;
 }
-.nk-tl-today { width: 2px; background: var(--nk-accent-2, var(--interactive-accent)); opacity: 0.7; }
+.nk-tl-today { width: 2px; background: var(--interactive-accent); opacity: 0.7; }
 .nk-tl-hover { width: 1px; background: var(--text-faint); opacity: 0; transition: opacity 0.1s; }
 .nk-tl-grid.is-hovering .nk-tl-hover { opacity: 0.6; }
 .nk-tl-today-pill,
@@ -907,11 +828,10 @@
   white-space: nowrap;
   pointer-events: none;
 }
-.nk-tl-today-pill { color: var(--nk-on-accent-2, #fff); background: var(--nk-accent-2, var(--interactive-accent)); z-index: 2; }
+.nk-tl-today-pill { color: var(--text-on-accent); background: var(--interactive-accent); z-index: 2; }
 .nk-tl-hover-pill {
   color: var(--text-normal);
   background: var(--background-secondary);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
   opacity: 0;
   z-index: 3;
 }
@@ -932,8 +852,8 @@
   align-items: center;
   padding: 0 12px;
   background: var(--nk-tl-surface);
-  box-shadow: var(--nk-tl-label-shadow);
   transition: background 0.1s;
+  border-right: 1px solid var(--background-modifier-border);
 }
 .nk-tl-row.is-first > .nk-tl-label { border-top-right-radius: 10px; }
 .nk-tl-row.is-last > .nk-tl-label { border-bottom-right-radius: 10px; }
@@ -969,7 +889,7 @@
   height: 5px;
   border-radius: 3px;
   overflow: hidden;
-  background: rgba(127, 127, 127, 0.2);
+  background: var(--background-modifier-border);
 }
 .nk-tl-mini-fill { height: 100%; border-radius: 3px; background: var(--interactive-accent); }
 .nk-tl-qmeta-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1035,7 +955,7 @@
 }
 .nk-tl-diamond:hover { transform: translate(-50%, -50%) rotate(45deg) scale(1.25); }
 .nk-tl-diamond.is-done { opacity: 0.5; }
-.nk-tl-diamond.is-overdue { box-shadow: 0 0 0 2px var(--background-primary), 0 0 0 4px #e5534b; }
+.nk-tl-diamond.is-overdue { box-shadow: 0 0 0 2px var(--background-primary), 0 0 0 4px var(--color-red); }
 .nk-tl-diamond.is-dragging { opacity: 0.3; }
 .nk-tl-cluster {
   position: absolute;
@@ -1050,13 +970,13 @@
   justify-content: center;
   font-size: 11px;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-on-accent);
   background: var(--interactive-accent);
   box-shadow: 0 0 0 2px var(--background-primary);
   cursor: pointer;
   z-index: 3;
 }
-.nk-tl-cluster.is-overdue { background: #e5534b; }
+.nk-tl-cluster.is-overdue { background: var(--color-red); }
 .nk-tl-dname {
   position: absolute;
   top: 36px;
@@ -1077,7 +997,7 @@
   color: var(--text-muted);
   pointer-events: none;
 }
-.nk-tl-dlabel.is-overdue { color: #e5534b; }
+.nk-tl-dlabel.is-overdue { color: var(--color-red); }
 .nk-tl-dlabel.is-done { opacity: 0.5; }
 
 /* Rows layout: one task per row */
@@ -1148,27 +1068,23 @@
   box-sizing: border-box;
   border-radius: var(--nk-card-radius);
   background: var(--nk-tl-card);
-  box-shadow: 0 1px 3px rgba(15, 15, 15, 0.1);
   font-size: 12.5px;
   color: var(--text-normal);
   cursor: pointer;
   user-select: none;
   transition: transform 0.1s, box-shadow 0.1s;
+  border: 1px solid var(--background-modifier-border);
 }
-.theme-dark .nk-tl-card,
-.theme-dark .nk-tl-chip { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
 .nk-tl-card { height: 28px; padding: 0 8px; width: 100%; }
 .nk-tl-chip { height: 26px; padding: 0 8px; max-width: 100%; }
-.nk-tl-card:hover,
-.nk-tl-chip:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
 .nk-tl-card.is-dragging,
 .nk-tl-chip.is-dragging,
 .nk-tl-task.is-dragging { opacity: 0.4; }
 .nk-tl-cdate { flex: 0 0 auto; margin-left: auto; font-size: 11px; color: var(--text-faint); }
 .nk-tl-card.is-done { opacity: 0.55; }
 .nk-tl-card.is-done .nk-tl-ctitle { text-decoration: line-through; }
-.nk-tl-card.is-overdue { box-shadow: inset 2px 0 0 #e5534b, 0 2px 6px rgba(0, 0, 0, 0.3); }
-.nk-tl-card.is-overdue .nk-tl-cdate { color: #e5534b; }
+.nk-tl-card.is-overdue { box-shadow: inset 2px 0 0 var(--color-red); }
+.nk-tl-card.is-overdue .nk-tl-cdate { color: var(--color-red); }
 .nk-tl-tray-toggle {
   display: inline-flex;
   align-items: center;
@@ -1201,7 +1117,7 @@
   font-size: 10.5px;
   font-weight: 600;
   white-space: nowrap;
-  color: #fff;
+  color: var(--text-on-accent);
   background: var(--interactive-accent);
 }
 .nk-tl-bucket-hl {
@@ -1225,12 +1141,11 @@
   margin: 6px 0 16px;
   padding: 10px 14px 6px;
   border-radius: 10px;
-  background: var(--background-primary-alt);
-  box-shadow: 0 2px 8px rgba(15, 15, 15, 0.08);
+  background: var(--background-secondary);
   font-size: 12.5px;
   user-select: none;
+  border: 1px solid var(--background-modifier-border);
 }
-.theme-dark .nk-quest-banner { background: var(--nk-surface, var(--background-primary-alt)); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
 .nk-card-modal .nk-quest-banner { margin: 0 0 12px; }
 .nk-qb-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .nk-qb-pill { display: inline-flex; align-items: center; gap: 5px; flex: 0 1 auto; min-width: 0; }
@@ -1250,7 +1165,7 @@
   right: 0;
   top: 14px;
   height: 1px;
-  background: rgba(127, 127, 127, 0.22);
+  background: var(--background-modifier-border);
 }
 .nk-qb-bar {
   position: absolute;
@@ -1283,7 +1198,7 @@
   height: 20px;
   width: 2px;
   transform: translateX(-50%);
-  background: var(--nk-accent-2, var(--interactive-accent));
+  background: var(--interactive-accent);
   opacity: 0.75;
   border-radius: 1px;
 }
@@ -1302,10 +1217,9 @@
   opacity: 0.75;
   z-index: 1;
 }
-.theme-dark .nk-qb-diamond { box-shadow: 0 0 0 2px var(--nk-surface, var(--background-primary-alt)); }
 .nk-qb-diamond:hover { opacity: 1; }
 .nk-qb-diamond.is-done { opacity: 0.4; }
-.nk-qb-diamond.is-overdue { box-shadow: 0 0 0 2px var(--background-primary-alt), 0 0 0 3.5px #e5534b; }
+.nk-qb-diamond.is-overdue { box-shadow: 0 0 0 2px var(--background-primary-alt), 0 0 0 3.5px var(--color-red); }
 .nk-qb-diamond.is-self {
   width: 13px;
   height: 13px;
@@ -1323,7 +1237,7 @@
   font-size: 10.5px;
   font-weight: 600;
   white-space: nowrap;
-  color: #fff;
+  color: var(--text-on-accent);
   background: var(--interactive-accent);
   z-index: 3;
 }
@@ -1336,14 +1250,9 @@
   min-height: 0;
   overflow-x: hidden; /* each quest lane scrolls sideways on its own */
   overflow-y: auto;
-  --nk-jr-surface: var(--background-primary-alt);
-  --nk-jr-card: var(--background-secondary);
-  --nk-jr-faint: rgba(0, 0, 0, 0.1);
-}
-.theme-dark .nk-jr {
-  --nk-jr-surface: var(--nk-surface, var(--background-primary-alt));
-  --nk-jr-card: var(--nk-raised, var(--background-secondary-alt));
-  --nk-jr-faint: rgba(255, 255, 255, 0.09);
+  --nk-jr-surface: var(--background-secondary);
+  --nk-jr-card: var(--background-primary);
+  --nk-jr-faint: var(--background-modifier-border);
 }
 .nk-jr-inner { padding: 14px 0 40px; }
 .nk-jr-block { margin-bottom: 22px; }
@@ -1360,9 +1269,8 @@
   padding: 6px 12px 6px 6px;
   border-radius: 10px;
   background: var(--nk-jr-surface);
-  box-shadow: 0 2px 8px rgba(15, 15, 15, 0.08);
+  border: 1px solid var(--background-modifier-border);
 }
-.theme-dark .nk-jr-head { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }
 .nk-jr-qicon { font-size: 15px; }
 .nk-jr-qname { cursor: pointer; white-space: nowrap; }
 .nk-jr-qmeta { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
@@ -1409,8 +1317,8 @@
   transition: transform 0.1s;
 }
 .nk-jr-node:hover { transform: translate(-50%, -50%) scale(1.12); }
-.nk-jr-node.is-done { color: var(--nk-fg, #fff); background: var(--nk-bg, var(--interactive-accent)); }
-.nk-jr-node.is-overdue { border-color: #e5534b; }
+.nk-jr-node.is-done { color: var(--nk-fg, var(--text-on-accent)); background: var(--nk-bg, var(--interactive-accent)); }
+.nk-jr-node.is-overdue { border-color: var(--color-red); }
 .nk-jr-node.is-add { border-style: dashed; color: var(--text-faint); }
 .nk-jr-node.is-add:hover { color: var(--interactive-accent); border-color: var(--interactive-accent); }
 .nk-jr-node.is-add svg { width: 14px; height: 14px; }
@@ -1429,19 +1337,17 @@
   padding: 9px 10px;
   border-radius: var(--nk-card-radius);
   background: var(--nk-jr-card);
-  box-shadow: 0 1px 3px rgba(15, 15, 15, 0.1);
   cursor: pointer;
   user-select: none;
   transition: transform 0.1s, box-shadow 0.1s;
   z-index: 2;
+  border: 1px solid var(--background-modifier-border);
 }
-.theme-dark .nk-jr-card { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
-.nk-jr-card:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
 .nk-jr-card:hover .nk-card-menu-btn { opacity: 1; }
 .nk-jr-card.is-dragging { opacity: 0.4; }
 .nk-jr-card.is-done { opacity: 0.6; }
 .nk-jr-card.is-done .nk-jr-ctitle { text-decoration: line-through; }
-.nk-jr-card.is-overdue { box-shadow: inset 2px 0 0 #e5534b, 0 2px 6px rgba(0, 0, 0, 0.3); }
+.nk-jr-card.is-overdue { box-shadow: inset 2px 0 0 var(--color-red); }
 .nk-jr-cicon { flex: 0 0 18px; width: 18px; text-align: center; font-size: 13px; line-height: 1.35; }
 .nk-jr-cbody {
   flex: 1 1 auto;
@@ -1464,7 +1370,7 @@
 .nk-jr-cfoot { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; }
 .nk-jr-cfoot .nk-chip { font-size: 11px; flex-shrink: 0; white-space: nowrap; }
 .nk-jr-cdate { margin-left: auto; color: var(--text-faint); white-space: nowrap; }
-.nk-jr-card.is-overdue .nk-jr-cdate { color: #e5534b; }
+.nk-jr-card.is-overdue .nk-jr-cdate { color: var(--color-red); }
 .nk-jr-ghost {
   position: absolute;
   box-sizing: border-box;
@@ -1570,7 +1476,7 @@
   pointer-events: none;
 }
 .nk-jr-card.is-stack-target {
-  box-shadow: 0 0 0 2px var(--interactive-accent), 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 0 2px var(--interactive-accent);
 }
 .nk-jr-card.is-stack-target::after {
   content: "Drop to stack (branch)";
@@ -1617,7 +1523,6 @@
   padding: 10px 12px;
   border-radius: 10px;
   background: var(--background-modifier-form-field);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
   cursor: pointer;
   outline: 2px solid transparent;
   outline-offset: -2px;
@@ -1642,7 +1547,6 @@
   height: 0;
   background: none;
   border-top: 2px dashed var(--nk-jr-faint);
-  transform: translateY(-1px);
 }
 .nk-jr-infinity {
   position: absolute;
@@ -1666,7 +1570,7 @@
   z-index: 2;
 }
 .nk-jr-dot.is-done { background: var(--nk-bg, var(--interactive-accent)); opacity: 0.6; }
-.nk-jr-dot.is-overdue { border-color: #e5534b; }
+.nk-jr-dot.is-overdue { border-color: var(--color-red); }
 .nk-touch .nk-jr-dot { width: 18px; height: 18px; }
 /* "✓ N done" in a radiant quest's header: shows/hides the folded done tasks */
 .nk-jr-donetoggle {
@@ -1677,8 +1581,7 @@
   padding: 0 9px;
   border-radius: 11px;
   border: none;
-  background: var(--nk-raised, var(--background-secondary));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  background: var(--background-secondary);
   font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -1712,7 +1615,6 @@
   font-size: 13px;
   color: var(--text-muted);
   background: var(--nk-jr-surface);
-  box-shadow: 0 2px 8px rgba(15, 15, 15, 0.08);
   cursor: pointer;
 }
 .nk-jr-newquest:hover { color: var(--text-normal); }
@@ -1721,12 +1623,12 @@
    Abandoned tasks — closed like Done, but a red ✕ instead of a ✓
    ================================================================= */
 .nk-jr-node.is-abandoned {
-  color: #fff;
-  background: #d64545;
-  border-color: #d64545;
+  color: var(--text-on-accent);
+  background: var(--color-red);
+  border-color: var(--color-red);
 }
-.nk-jr-dot.is-abandoned { background: #d64545; border-color: #d64545; opacity: 0.6; }
-.nk-jr-x { color: #d64545; }
+.nk-jr-dot.is-abandoned { background: var(--color-red); border-color: var(--color-red); opacity: 0.6; }
+.nk-jr-x { color: var(--color-red); }
 .nk-jr-card.is-abandoned,
 .nk-tl-card.is-abandoned,
 .nk-tl-chip.is-abandoned,
@@ -1737,8 +1639,8 @@
 .nk-tl-task.is-abandoned .nk-tl-ctitle { text-decoration: line-through; }
 .nk-tl-diamond.is-abandoned,
 .nk-qb-diamond.is-abandoned {
-  background: #d64545;
-  border-color: #d64545;
+  background: var(--color-red);
+  border-color: var(--color-red);
   opacity: 0.5;
 }
 .nk-tl-dlabel.is-abandoned { opacity: 0.5; text-decoration: line-through; }
@@ -1747,7 +1649,7 @@
    Parked tasks — paused on purpose: still open, never overdue.
    Amber: a left stripe on cards, dashed only on line markers. No strike-through.
    ================================================================= */
-body { --nk-parked: #d9902f; }
+body { --nk-parked: var(--color-orange); }
 .nk-jr-node.is-parked {
   color: var(--nk-parked);
   background: var(--background-primary);
@@ -1762,12 +1664,12 @@ body { --nk-parked: #d9902f; }
 .nk-tl-card.is-parked,
 .nk-tl-chip.is-parked {
   opacity: 0.75;
-  box-shadow: inset 2px 0 0 var(--nk-parked), 0 2px 6px rgba(0, 0, 0, 0.3);
+  box-shadow: inset 2px 0 0 var(--nk-parked);
 }
 .nk-jr-card.is-parked:hover,
 .nk-tl-card.is-parked:hover,
 .nk-tl-chip.is-parked:hover {
-  box-shadow: inset 2px 0 0 var(--nk-parked), 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: inset 2px 0 0 var(--nk-parked);
 }
 .nk-tl-task.is-parked { opacity: 0.75; box-shadow: inset 2px 0 0 var(--nk-parked); }
 .nk-tl-diamond.is-parked,
@@ -1795,7 +1697,7 @@ body { --nk-parked: #d9902f; }
   width: 112px;
   font-variant-numeric: tabular-nums;
 }
-.nk-datefield.is-invalid .nk-datefield-input { box-shadow: 0 0 0 2px #d64545; }
+.nk-datefield.is-invalid .nk-datefield-input { box-shadow: 0 0 0 2px var(--color-red); }
 .nk-datefield-btn {
   display: inline-flex;
   align-items: center;
@@ -1876,7 +1778,6 @@ body { --nk-parked: #d9902f; }
   pointer-events: none !important;
   opacity: 0.93;
   transform-origin: center;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5) !important;
   user-select: none;
   -webkit-user-select: none;
   transition: none !important;
@@ -1919,9 +1820,9 @@ body { --nk-parked: #d9902f; }
 .nk-sp-quest { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nk-sp-reasons { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .nk-sp-reason { font-size: 10.5px; line-height: 16px; padding: 0 6px; border-radius: 8px; color: var(--text-muted); background: var(--background-modifier-hover); white-space: nowrap; }
-.nk-sp-reason.is-carried { color: #fff; background: #d9730d; }
-.nk-sp-reason.is-closed { color: #fff; background: #448361; }
-.nk-sp-reason.is-active { color: #fff; background: var(--interactive-accent); }
+.nk-sp-reason.is-carried { color: var(--text-on-accent); background: var(--color-orange); }
+.nk-sp-reason.is-closed { color: var(--text-on-accent); background: var(--color-green); }
+.nk-sp-reason.is-active { color: var(--text-on-accent); background: var(--interactive-accent); }
 
 /* iPad: centre NoteBoard dialogs above the on-screen keyboard.
    Obsidian sets --keyboard-height on mobile (0 when hidden) but only lifts its
@@ -1937,30 +1838,14 @@ body { --nk-parked: #d9902f; }
   overflow-y: auto;
 }
 
-/* ---- "Add / create" buttons stand out: brighter box, pastel ＋ ----
-   One colour for every create action. Override --nk-add (and --nk-add-box)
-   in a snippet to recolour them. */
+/* ---- "Add / create" buttons: one look for every create action ----
+   Plain by default; a theme can recolour them through --nk-add (text and ＋),
+   --nk-add-box / --nk-add-box-hover (background) and --nk-add-line. */
 body {
-  --nk-add: #2f9e6e;
-  --nk-add-box: color-mix(in srgb, var(--nk-add) 10%, var(--background-primary));
-  --nk-add-box-hover: color-mix(in srgb, var(--nk-add) 18%, var(--background-primary));
-  --nk-add-line: color-mix(in srgb, var(--nk-add) 45%, transparent);
-}
-.theme-dark {
-  --nk-add: #8fe3bf; /* pastel mint */
-  --nk-add-box: color-mix(in srgb, var(--nk-add) 9%, var(--nk-raised, var(--background-secondary-alt)));
-  --nk-add-box-hover: color-mix(in srgb, var(--nk-add) 16%, var(--nk-raised-hover, var(--background-secondary-alt)));
-  --nk-add-line: color-mix(in srgb, var(--nk-add) 40%, transparent);
-}
-
-/* Raised, borderless: the shadow lifts them, mint text says "create". */
-body {
-  --nk-add-shadow: 0 1px 2px rgba(15, 15, 15, 0.08), 0 3px 8px rgba(15, 15, 15, 0.08);
-  --nk-add-shadow-hover: 0 2px 4px rgba(15, 15, 15, 0.1), 0 8px 18px rgba(15, 15, 15, 0.12);
-}
-.theme-dark {
-  --nk-add-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 10px rgba(0, 0, 0, 0.3);
-  --nk-add-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.35), 0 10px 22px rgba(0, 0, 0, 0.4);
+  --nk-add: var(--text-muted);
+  --nk-add-box: transparent;
+  --nk-add-box-hover: var(--background-modifier-hover);
+  --nk-add-line: var(--background-modifier-border);
 }
 .nk-jr-newquest,
 .nk-jr-ghost,
@@ -1972,7 +1857,6 @@ body {
   font-weight: 600;
   background: var(--nk-add-box);
   border: none;
-  box-shadow: var(--nk-add-shadow);
   opacity: 1;
   transition: background 0.12s, box-shadow 0.12s, transform 0.12s;
 }
@@ -1984,20 +1868,9 @@ body {
 .nk-tl-add:hover {
   color: var(--nk-add);
   background: var(--nk-add-box-hover);
-  box-shadow: var(--nk-add-shadow-hover);
-  transform: translateY(-1px);
-}
-.nk-jr-newquest:active,
-.nk-jr-ghost:active,
-.nk-dy-newtask:active,
-.nk-col-footer:active,
-.nk-add-column-btn:active,
-.nk-tl-add:active {
-  box-shadow: var(--nk-add-shadow);
-  transform: translateY(0);
 }
 
-/* The ＋ itself: pastel, a touch bolder */
+/* The ＋ itself: a touch bolder */
 .nk-jr-newquest .nk-footer-icon,
 .nk-jr-ghost .nk-footer-icon,
 .nk-dy-newtask .nk-footer-icon,
@@ -2029,12 +1902,8 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  --nk-dy-surface: var(--background-primary-alt);
-  --nk-dy-card: var(--background-secondary);
-}
-.theme-dark .nk-daily {
-  --nk-dy-surface: var(--nk-surface, var(--background-primary-alt));
-  --nk-dy-card: var(--nk-raised, var(--background-secondary-alt));
+  --nk-dy-surface: var(--background-secondary);
+  --nk-dy-card: var(--background-primary);
 }
 .nk-dy-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 12px 16px 8px; }
 .nk-dy-rel { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
@@ -2053,10 +1922,8 @@ body {
   min-height: 0;
   border-radius: 12px;
   background: var(--nk-dy-surface);
-  box-shadow: 0 2px 8px rgba(15, 15, 15, 0.08);
+  border: 1px solid var(--background-modifier-border);
 }
-.theme-dark .nk-dy-tree,
-.theme-dark .nk-dy-plan { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
 
 /* Tree */
 .nk-dy-tools { display: flex; gap: 8px; padding: 10px 10px 6px; }
@@ -2064,7 +1931,7 @@ body {
 .nk-dy-showdone {
   display: inline-flex; align-items: center; gap: 5px;
   font-size: 12px; color: var(--text-muted);
-  background: var(--nk-raised, var(--background-secondary)); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  background: var(--background-secondary);
   border: none;
   border-radius: 8px; padding: 0 9px; cursor: pointer;
 }
@@ -2093,25 +1960,23 @@ body {
 .nk-dy-trow.is-closed .nk-dy-ttitle { color: var(--text-faint); text-decoration: line-through; }
 .nk-dy-trow.is-planned .nk-dy-ttitle { color: var(--text-muted); }
 .nk-dy-trow.is-dragging, .nk-dy-item.is-dragging { opacity: 0.4; }
-.nk-dy-dot { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: var(--nk-bg, var(--text-faint)); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15); }
+.nk-dy-dot { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: var(--nk-bg, var(--text-faint)); }
 .nk-dy-ticon { flex: 0 0 auto; font-size: 13px; }
 .nk-dy-ttitle { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nk-dy-tdue { flex: 0 0 auto; font-size: 11px; color: var(--text-faint); white-space: nowrap; }
-.nk-dy-tdue.is-overdue { color: #e5484d; }
+.nk-dy-tdue.is-overdue { color: var(--color-red); }
 .nk-dy-add {
   flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
   width: 20px; height: 20px; border-radius: 6px; cursor: pointer;
   color: var(--nk-add, var(--interactive-accent));
   border: none;
   background: var(--nk-add-box, var(--background-secondary));
-  box-shadow: var(--nk-add-shadow, 0 1px 3px rgba(0, 0, 0, 0.3));
   opacity: 0.55; transition: opacity 0.1s, box-shadow 0.1s, transform 0.1s;
 }
-.nk-dy-add:hover { box-shadow: var(--nk-add-shadow-hover, 0 3px 8px rgba(0, 0, 0, 0.35)); transform: translateY(-1px); }
 .nk-dy-add svg { width: 13px; height: 13px; stroke-width: 3px; }
 .nk-dy-trow:hover .nk-dy-add, .nk-touch .nk-dy-add, .nk-dy-trow.is-planned .nk-dy-add { opacity: 1; }
 /* One look for every ticked box in Daily: tree "planned" ✓ and Today's done ✓ */
-.nk-dy-trow.is-planned .nk-dy-add { color: var(--nk-check-fg, #fff); background: var(--nk-check, #448361); }
+.nk-dy-trow.is-planned .nk-dy-add { color: var(--text-on-accent); background: var(--color-green); }
 .nk-dy-empty { padding: 16px; font-size: 13px; color: var(--text-muted); }
 
 /* The day's plan */
@@ -2151,10 +2016,10 @@ body {
   display: flex; align-items: flex-start; gap: 10px;
   padding: 10px 10px 10px 12px; border-radius: var(--nk-card-radius, 10px);
   background: var(--nk-dy-card); cursor: grab;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  border: 1px solid var(--background-modifier-border);
 }
-.nk-dy-item:hover { background: var(--nk-raised-hover, var(--background-modifier-hover)); }
-.nk-dy-item.is-parked { box-shadow: inset 2px 0 0 var(--nk-parked, #d9902f), 0 1px 3px rgba(0, 0, 0, 0.12); }
+.nk-dy-item:hover { background: var(--background-modifier-hover); }
+.nk-dy-item.is-parked { box-shadow: inset 2px 0 0 var(--nk-parked, var(--color-orange)); }
 .nk-dy-item.is-done .nk-dy-ititle, .nk-dy-item.is-abandoned .nk-dy-ititle { text-decoration: line-through; color: var(--text-faint); }
 .nk-dy-item.is-abandoned { opacity: 0.6; }
 .nk-dy-check {
@@ -2163,8 +2028,8 @@ body {
   border: 2px solid var(--text-faint); color: var(--text-on-accent);
 }
 .nk-dy-check:hover { border-color: var(--interactive-accent); }
-.nk-dy-check.is-on { color: var(--nk-check-fg, #fff); background: var(--nk-check, #448361); border-color: var(--nk-check, #448361); }
-.nk-dy-check.is-cancelled { background: #8b8d91; border-color: #8b8d91; }
+.nk-dy-check.is-on { color: var(--text-on-accent); background: var(--color-green); border-color: var(--color-green); }
+.nk-dy-check.is-cancelled { background: var(--text-faint); border-color: var(--text-faint); }
 .nk-dy-check svg { width: 13px; height: 13px; stroke-width: 3px; }
 .nk-dy-imain { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .nk-dy-ititle { display: flex; gap: 6px; font-size: 13.5px; font-weight: 500; line-height: 1.3; }
@@ -2190,7 +2055,7 @@ body {
   pointer-events: auto;
 }
 .nk-tl-planned.is-today { background: var(--interactive-accent); }
-.nk-sp-reason.is-planned { color: #fff; background: #6940a5; }
+.nk-sp-reason.is-planned { color: var(--text-on-accent); background: var(--color-purple); }
 
 /* ---- Icons in front of button labels (withIcon / iconBtn) ---- */
 .nk-has-icon { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -2200,25 +2065,6 @@ body {
 .nk-seg-btn .nk-btn-icon { opacity: 0.7; color: var(--nk-seg-c, var(--text-muted)); }
 .nk-seg-btn:hover .nk-btn-icon,
 .nk-seg-btn.is-active .nk-btn-icon { opacity: 1; }
-.nk-seg-btn[data-seg="board"]    { --nk-seg-c: #7aa2ff; }
-.nk-seg-btn[data-seg="journey"]  { --nk-seg-c: #f0a35e; }
-.nk-seg-btn[data-seg="timeline"] { --nk-seg-c: #b48cf0; }
-.nk-seg-btn[data-seg="sprint"]   { --nk-seg-c: #f2d36b; }
-.nk-seg-btn[data-seg="daily"]    { --nk-seg-c: #5fd3a8; }
-.nk-seg-btn[data-seg="quest"]    { --nk-seg-c: #f0a35e; }
-.nk-seg-btn[data-seg="status"]   { --nk-seg-c: #7aa2ff; }
-.nk-seg-btn[data-seg="rows"],
-.nk-seg-btn[data-seg="week"]     { --nk-seg-c: #5fd3a8; }
-.nk-seg-btn[data-seg="weeks"],
-.nk-seg-btn[data-seg="month"]    { --nk-seg-c: #f2a7c3; }
-.nk-seg-btn[data-seg="quarter"]  { --nk-seg-c: #b48cf0; }
-/* Light theme: deeper shades so they read on white. */
-.theme-light .nk-seg-btn[data-seg="board"], .theme-light .nk-seg-btn[data-seg="status"] { --nk-seg-c: #3b6fe0; }
-.theme-light .nk-seg-btn[data-seg="journey"], .theme-light .nk-seg-btn[data-seg="quest"] { --nk-seg-c: #c46a1c; }
-.theme-light .nk-seg-btn[data-seg="timeline"], .theme-light .nk-seg-btn[data-seg="quarter"] { --nk-seg-c: #7d4fd0; }
-.theme-light .nk-seg-btn[data-seg="sprint"] { --nk-seg-c: #b08a00; }
-.theme-light .nk-seg-btn[data-seg="daily"], .theme-light .nk-seg-btn[data-seg="rows"], .theme-light .nk-seg-btn[data-seg="week"] { --nk-seg-c: #1f9a6e; }
-.theme-light .nk-seg-btn[data-seg="weeks"], .theme-light .nk-seg-btn[data-seg="month"] { --nk-seg-c: #c2477a; }
 
 /* ---- Highlight by priority (or any select picked in Board settings) ----
    A soft wash in the option's colour over the card; chips/stripes stay on top. */
@@ -2233,20 +2079,19 @@ body {
   pointer-events: none;
   z-index: -1;
 }
-.theme-dark .nk-hl::before { background: color-mix(in srgb, var(--nk-hl) 14%, transparent); }
 .nk-hl-chip { font-weight: 600; letter-spacing: 0.02em; }
 
 /* Daily tree: "Unfinished" group (planned earlier, still open) pinned on top */
 .nk-dy-group.is-unfinished .nk-dy-ghead { color: var(--text-normal); }
-.nk-dy-gicon { display: inline-flex; color: var(--nk-parked, #d9902f); }
+.nk-dy-gicon { display: inline-flex; color: var(--nk-parked, var(--color-orange)); }
 .nk-dy-gicon svg { width: 14px; height: 14px; }
-.nk-dy-unfinished-pill { --nk-bg: color-mix(in srgb, var(--nk-parked, #d9902f) 22%, transparent); --nk-fg: var(--text-normal); }
+.nk-dy-unfinished-pill { --nk-bg: color-mix(in srgb, var(--nk-parked, var(--color-orange)) 22%, transparent); --nk-fg: var(--text-normal); }
 .nk-dy-tquest {
   flex: 0 1 auto; max-width: 34%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 10.5px; padding: 0 6px; border-radius: 8px; line-height: 16px;
   background: var(--nk-bg); color: var(--nk-fg, var(--text-muted));
 }
-.nk-dy-tfrom { flex: 0 0 auto; font-size: 11px; color: var(--nk-parked, #d9902f); }
+.nk-dy-tfrom { flex: 0 0 auto; font-size: 11px; color: var(--nk-parked, var(--color-orange)); }
 
 /* Daily: quest pills/chips that open the quest page or a move menu */
 .nk-daily .is-link { cursor: pointer; }
@@ -2261,10 +2106,15 @@ body {
 .nk-time-chip .nk-prop-icon { display: inline-flex; }
 .nk-time-chip .nk-prop-icon svg { width: 12px; height: 12px; }
 .nk-created-chip { color: var(--text-faint); }
-.nk-timer { padding: 1px 7px; border-radius: 999px; background: var(--background-modifier-hover); }
-.nk-timer.is-running { color: #5fd3a8; background: rgba(95, 211, 168, 0.14); }
-.theme-light .nk-timer.is-running { color: #1f9a6e; background: rgba(31, 154, 110, 0.12); }
+.nk-timer { padding: 2px 10px; border-radius: 999px; background: var(--background-modifier-hover); }
+.nk-timer.is-running { color: var(--color-green); background: color-mix(in srgb, var(--color-green) 14%, transparent); }
 .nk-timer.is-running .nk-prop-icon svg { animation: nk-timer-pulse 2s ease-in-out infinite; }
 @keyframes nk-timer-pulse { 50% { opacity: 0.35; } }
 .nk-jr-cfoot .nk-time-chip { font-size: 11px; }
-.nk-timer-since { font-size: 12px; }
+.nk-timer-since { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* Card editor Timer row: room around the chip, Start / remove buttons */
+.nk-card-modal-panel .nk-timer-row .nk-prop-value { gap: 10px; padding: 4px 8px; }
+.nk-timer-row .nk-timer { padding: 3px 12px; }
+.nk-timer-btn { height: auto; padding: 3px 10px; font-size: var(--font-ui-small); }
+.nk-timer-off { margin-left: auto; opacity: 0.6; }
+.nk-timer-off:hover { opacity: 1; }

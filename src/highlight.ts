@@ -2,18 +2,10 @@ import { applyColor, isHexColor } from "./colors";
 import { getProperty } from "./store";
 import { BoardConfig, Card, PropertyDef } from "./types";
 
-/** Strong version of each palette colour, for tints (the palette itself is pastel). */
-const ACCENTS: Record<string, string> = {
-  gray: "#8b8d91",
-  brown: "#a87a5c",
-  orange: "#e8833a",
-  yellow: "#e3b341",
-  green: "#3fb950",
-  blue: "#4493f8",
-  purple: "#a371f7",
-  pink: "#db61a2",
-  red: "#f85149",
-};
+/** Strong version of each palette colour, for tints: CSS vars a theme can override. */
+const ACCENTS: Record<string, string> = Object.fromEntries(
+  ["gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red"].map((c) => [c, `var(--nk-tint-${c})`])
+);
 
 /**
  * The select property cards are highlighted by: the board's choice, else a

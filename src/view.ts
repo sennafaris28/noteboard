@@ -11,7 +11,7 @@ import {
   setIcon,
 } from "obsidian";
 import { SEG_ICONS, withIcon } from "./icons";
-import { renderTimeChips, tickTimers } from "./timer";
+import { hasBody, isTimed, renderTimeChips, setTimer, tickTimers } from "./timer";
 import { TASK_CLOSED } from "./intake";
 import { applyHighlight, highlightChip, highlightProp } from "./highlight";
 import {
@@ -593,6 +593,16 @@ export class KanbanView extends TextFileView {
       }
       new Notice(`Moved "${card.title}" to ${formatDMY(parseDate(to)!)}.`);
     });
+  }
+
+  /** Opt a task in to (or out of) the timer: one undo step. */
+  private async setCardTimer(card: Card, on: boolean): Promise<void> {
+    await this.track(on ? "Start timer" : "Remove timer", async (tx) => {
+      await tx.frontmatter(card.file);
+      const body = await hasBody(this.app, card.file);
+      await this.app.fileManager.processFrontMatter(card.file, setTimer(this.config, on, body));
+    });
+    if (on && !(await hasBody(this.app, card.file))) new Notice(`Timer for "${card.title}" starts when you type in its note.`);
   }
 
   /**
@@ -1879,6 +1889,13 @@ export class KanbanView extends TextFileView {
             this.render();
           }).open();
         })
+    );
+    const timed = isTimed(this.config, card.props);
+    menu.addItem((i) =>
+      i
+        .setTitle(timed ? "Remove timer" : "Start timer")
+        .setIcon(timed ? "timer-off" : "timer")
+        .onClick(() => void this.setCardTimer(card, !timed))
     );
     menu.addItem((i) =>
       i

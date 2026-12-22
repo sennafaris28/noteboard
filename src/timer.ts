@@ -1,11 +1,17 @@
-import { setIcon } from "obsidian";
+import { App, TFile, setIcon } from "obsidian";
 import { BoardConfig, Card, TASK_CREATED } from "./types";
-import { formatDMY, parseDateTime } from "./dates";
+import { formatDMY, parseDateTime, toISODateTime } from "./dates";
 
 /** When the task's timer started: the first character typed in the note body. */
 export const TASK_STARTED = "Started";
 /** When the timer stopped: the first status change after it started. */
 export const TASK_STOPPED = "Stopped";
+/**
+ * Per-task timer switch. Timers are opt-in: a task is timed when this is true,
+ * or when the board times every task (Board settings) and it isn't false.
+ * A task that already has a Started stamp keeps its timer until it's removed.
+ */
+export const TASK_TIMER = "Timer";
 
 /** Created / timer bits a board can switch off (Board settings). */
 export const TIME_PARTS = [
@@ -18,6 +24,46 @@ export type TimePart = (typeof TIME_PARTS)[number][0];
 
 export function timeOn(config: BoardConfig, part: TimePart): boolean {
   return !(config.timeHidden ?? []).includes(part);
+}
+
+const yes = (v: unknown) => v === true || v === "true";
+const no = (v: unknown) => v === false || v === "false";
+
+/** Does this task have a timer (running, finished, or waiting for the first typing)? */
+export function isTimed(config: BoardConfig, props: Record<string, unknown>): boolean {
+  const flag = props[TASK_TIMER];
+  if (no(flag)) return false;
+  return yes(flag) || !!config.timerAll || !!props[TASK_STARTED];
+}
+
+/** Does the task's note have anything below its frontmatter? (Reads the file, not the cache.) */
+export async function hasBody(app: App, file: TFile): Promise<boolean> {
+  const data = await app.vault.read(file);
+  return data.replace(/^---\r?\n[\s\S]*?\r?\n---(\r?\n|$)/, "").trim() !== "";
+}
+
+/**
+ * Switch a task's timer on or off (frontmatter edit). On: the timer starts now if
+ * the note already has text, else at the first character typed. Off: the
+ * Started / Stopped stamps go too.
+ */
+export function setTimer(
+  config: BoardConfig,
+  on: boolean,
+  bodyHasText: boolean
+): (fm: Record<string, unknown>) => void {
+  return (fm) => {
+    if (on) {
+      if (config.timerAll) delete fm[TASK_TIMER];
+      else fm[TASK_TIMER] = true;
+      if (bodyHasText && !fm[TASK_STARTED]) fm[TASK_STARTED] = toISODateTime(new Date());
+    } else {
+      delete fm[TASK_STARTED];
+      delete fm[TASK_STOPPED];
+      if (config.timerAll) fm[TASK_TIMER] = false;
+      else delete fm[TASK_TIMER];
+    }
+  };
 }
 
 /** Statuses that mean "not begun yet" (auto In progress only moves these). */
@@ -75,7 +121,7 @@ export function renderTimeChips(wrap: HTMLElement, config: BoardConfig, card: Ca
     chip.createSpan({ text: `${dm(d)} ${hm(d)}` });
     chip.setAttr("title", `Created ${formatDMY(d)} ${hm(d)}`);
   }
-  const t = timeOn(config, "timer") ? timerOf(card.props) : null;
+  const t = timeOn(config, "timer") && isTimed(config, card.props) ? timerOf(card.props) : null;
   if (t) {
     const chip = wrap.createSpan({ cls: "nk-time-chip nk-timer" });
     chip.toggleClass("is-running", !t.stop);

@@ -15,7 +15,7 @@ import {
   setIcon,
 } from "obsidian";
 import { BoardConfig, PropertyDef, TASK_CREATED } from "../types";
-import { formatSpan, tickTimers, timerOf } from "../timer";
+import { formatSpan, hasBody, isTimed, setTimer, tickTimers, timerOf } from "../timer";
 import { formatDMY, parseDateTime } from "../dates";
 import { applyColor } from "../colors";
 import { readBody, renameCard, writeBody, writeProp } from "../store";
@@ -417,26 +417,57 @@ export class CardModal extends NkModal {
     this.renderTimerRow(el);
   }
 
-  /** Read-only timer: from the first character typed in the body to the next status change. */
+  /**
+   * Timer row. Timers are opt-in: an untimed task shows "Start timer"; a timed one
+   * shows its time (from the first character typed in the body to the next status
+   * change) and a button to remove it.
+   */
   private renderTimerRow(parent: HTMLElement): void {
-    const t = timerOf(this.props);
-    if (!t) return;
-    const row = parent.createDiv({ cls: "nk-prop-row nk-prop-readonly" });
+    const timed = isTimed(this.config, this.props);
+    const t = timed ? timerOf(this.props) : null;
+    const row = parent.createDiv({ cls: "nk-prop-row nk-prop-readonly nk-timer-row" });
     const label = row.createDiv({ cls: "nk-prop-label" });
-    setIcon(label.createSpan({ cls: "nk-prop-type-icon" }), t.stop ? "timer-off" : "timer");
+    setIcon(label.createSpan({ cls: "nk-prop-type-icon" }), t?.stop ? "timer-off" : "timer");
     label.createSpan({ text: "Timer" });
     const value = row.createDiv({ cls: "nk-prop-value" });
-    const chip = value.createSpan({ cls: "nk-time-chip nk-timer" });
-    chip.toggleClass("is-running", !t.stop);
-    if (!t.stop) chip.setAttr("data-start", String(t.start.getTime()));
-    const end = t.stop ?? new Date();
-    chip.createSpan({ cls: "nk-timer-text", text: formatSpan(end.getTime() - t.start.getTime()) });
-    const p = (n: number) => String(n).padStart(2, "0");
-    const at = (d: Date) => `${formatDMY(d)} ${p(d.getHours())}:${p(d.getMinutes())}`;
-    value.createSpan({
-      cls: "nk-muted nk-timer-since",
-      text: t.stop ? ` ${at(t.start)} → ${at(t.stop)}` : ` running since ${at(t.start)}`,
-    });
+    const toggle = (on: boolean) => async () => {
+      await this.flushBody();
+      const body = await hasBody(this.appRef, this.file);
+      await this.appRef.fileManager.processFrontMatter(this.file, setTimer(this.config, on, body));
+    };
+    if (!timed) {
+      const btn = value.createEl("button", { cls: "nk-timer-btn", text: "Start timer" });
+      withIcon(btn, "timer");
+      btn.addEventListener("click", toggle(true));
+      return;
+    }
+    if (t) {
+      const chip = value.createSpan({ cls: "nk-time-chip nk-timer" });
+      chip.toggleClass("is-running", !t.stop);
+      if (!t.stop) chip.setAttr("data-start", String(t.start.getTime()));
+      const end = t.stop ?? new Date();
+      chip.createSpan({ cls: "nk-timer-text", text: formatSpan(end.getTime() - t.start.getTime()) });
+      const p = (n: number) => String(n).padStart(2, "0");
+      const hm = (d: Date) => `${p(d.getHours())}:${p(d.getMinutes())}`;
+      // Short on purpose (the field is narrow): today → time, other days → date.
+      const today = new Date().toDateString();
+      const at = (d: Date) => (d.toDateString() === today ? hm(d) : `${p(d.getDate())}/${p(d.getMonth() + 1)}`);
+      const full = (d: Date) => `${formatDMY(d)} ${hm(d)}`;
+      value.createSpan({
+        cls: "nk-muted nk-timer-since",
+        text: t.stop ? `${at(t.start)} → ${at(t.stop)}` : `since ${at(t.start)}`,
+        attr: {
+          title: t.stop
+            ? `Ran ${full(t.start)} → ${full(t.stop)}`
+            : `Running since ${full(t.start)}; stops at the next status change`,
+        },
+      });
+    } else {
+      value.createSpan({ cls: "nk-muted nk-timer-since", text: "starts when you type in the note" });
+    }
+    const off = value.createSpan({ cls: "nk-icon-btn nk-sm nk-timer-off", attr: { "aria-label": "Remove timer" } });
+    setIcon(off, "x");
+    off.addEventListener("click", toggle(false));
   }
 
   /** Quest strip (quest line, status chip, last edited): redrawn on every frontmatter change. */

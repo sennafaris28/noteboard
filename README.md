@@ -55,11 +55,18 @@ Sprint counts it on the right day.
 
 ### Created time and timer
 
-Every card shows when it was created (🕒 `17/12 14:02`). A task's **timer** starts the moment you type the first
-character in its note (stamped as `Started`) and stops at its next status change (`Stopped`); the chip ticks live
-while it runs and shows the total once stopped. That first keystroke also moves a Not started / To do / Backlog task
-to **In progress** (a Meeting or any other status is left alone). Notes that already had text don't start a timer.
-Switch any of it off per board in **Board settings → Created & timer**.
+Every card shows when it was created (🕒 `17/12 14:02`).
+
+**Timers are opt-in.** Start one from a task's menu (**Start timer**) or the **Timer** row in its card editor.
+If the note already has text, the timer starts right away. Otherwise it starts at the first character you type
+(stamped as `Started`). It stops at the task's next status change (`Stopped`). The chip ticks live while it runs
+and shows the total once stopped. **Remove timer** (menu, or ✕ in the Timer row) clears it.
+Turn on **Timer on every task** in **Board settings → Created & timer** to time all tasks instead; you can still
+remove the timer from any one of them (it gets `Timer: false`).
+
+The first keystroke in an empty note also moves a Not started / To do / Backlog task to **In progress**, timer or
+not (a Meeting or any other status is left alone). Switch any of these off per board in
+**Board settings → Created & timer**.
 
 ## Quests
 
@@ -196,24 +203,22 @@ up until a new release is published (see [Releasing](#releasing)).
 
 ## Theming
 
-NoteBoard follows your theme's colours (background, accent, text). For the dark surfaces it reads
-a few variables a theme can set on `.theme-dark` to match its palette. If a variable isn't set,
-NoteBoard uses its default:
+NoteBoard ships function only. Every surface, border and colour comes from your Obsidian theme's own
+variables (`--background-primary` / `-secondary`, `--background-modifier-border`, `--text-*`,
+`--interactive-accent`, and `--color-red` / `--color-green` / … for option colours, overdue and done ticks).
+There are no drop shadows, so the board looks at home in any theme, light or dark.
 
-| Variable | Used for | Default |
-|---|---|---|
-| `--nk-surface` | columns, panels, quest banner, editor sheet | `#1e2127` |
-| `--nk-raised` | cards, property fields, active view tab | `#272b31` |
-| `--nk-raised-hover` | cards and fields on hover | theme hover tint |
-| `--nk-accent-2` | "today" markers on Timeline and quest banners | theme accent |
-| `--nk-on-accent-2` | text on `--nk-accent-2` | `#fff` |
-| `--nk-modal-bg` | card modal background | theme modal background |
+A theme that wants a richer look styles the `.nk-*` classes itself. Pizdec Dark does: it adds the raised,
+shadowed cards, the Notion option palette, mint "create" buttons and coloured view tabs. Handy hooks for themes
+and snippets:
 
-Quest, status and option colours are always your own picks and never come from the theme.
-
-"Add" buttons (New quest, add-task cards, ＋ New, Add task) use a pastel ＋ on a brighter box. Set
-`--nk-add` (and optionally `--nk-add-box`, `--nk-add-box-hover`, `--nk-add-line`) in a snippet to
-recolour them.
+| Variable | Used for |
+|---|---|
+| `--nk-bg`, `--nk-fg` on `.nk-color-<name>` | fill and text of an option colour (gray, brown, orange, yellow, green, blue, purple, pink, red) |
+| `--nk-tint-<name>` | strong colour for the priority highlight wash |
+| `--nk-add`, `--nk-add-box`, `--nk-add-box-hover`, `--nk-add-line` | "create" buttons (＋ New, New quest, Add task…) |
+| `--nk-parked` | Parked tasks' stripe and dashed markers |
+| `--nk-col-shadow` | column shadow strength from Board settings (only themes that draw column shadows use it) |
 
 ## Companion plugin
 

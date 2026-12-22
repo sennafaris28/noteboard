@@ -24,7 +24,7 @@ import { promptText } from "./modals/prompt";
 import { BoardIndex, boardOptionsFor, renderQuestBanner } from "./banner";
 import { TASK_CLOSED, addIntakeFields, closedStampUpdate, statusText } from "./intake";
 import { isArchivedStatus, isClosedStatus, resumeStatus } from "./status";
-import { TASK_STARTED, TASK_STOPPED, isUnstartedStatus, timeOn } from "./timer";
+import { TASK_STARTED, TASK_STOPPED, isTimed, isUnstartedStatus, timeOn } from "./timer";
 import { toISO, toISODateTime } from "./dates";
 import { setCalendarApp } from "./calendar";
 import { QuickAddMemory, QuickAddModal } from "./modals/quick-add";
@@ -393,7 +393,8 @@ export default class NoteBoardPlugin extends Plugin {
 
   /**
    * The body of a task note going from empty to having text = work started:
-   * stamp `Started` (the timer) and move a not-yet-started task to In progress.
+   * stamp `Started` (the timer, for tasks that opted in) and move a
+   * not-yet-started task to In progress.
    * Each is a per-board switch (Board settings → Created & timer).
    */
   private async syncFirstTyping(file: TFile, data: string, cache: CachedMetadata): Promise<void> {
@@ -406,7 +407,7 @@ export default class NoteBoardPlugin extends Plugin {
     if (empty || was !== true) return;
     const config = hit.config;
     const fm = cache.frontmatter ?? {};
-    const startTimer = timeOn(config, "autoTimer") && !fm[TASK_STARTED];
+    const startTimer = timeOn(config, "autoTimer") && !fm[TASK_STARTED] && isTimed(config, fm);
     const target = resumeStatus(config);
     const status = statusText(config, fm);
     const flip = timeOn(config, "autoProgress") && !!target && status !== target && isUnstartedStatus(status);

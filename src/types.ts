@@ -105,6 +105,8 @@ export interface BoardConfig {
   dailyHidden?: DailyPart[];
   /** Created / timer parts switched off (see TIME_PARTS in timer.ts). */
   timeHidden?: ("created" | "timer" | "autoTimer" | "autoProgress")[];
+  /** Give every task a timer (else timers are opt-in per task). */
+  timerAll?: boolean;
 }
 
 export type GroupMode = "quest" | "status";
