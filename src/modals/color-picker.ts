@@ -266,8 +266,8 @@ export class NewQuestModal extends NkModal {
     this.titleEl.setText("New quest");
     const { contentEl } = this;
 
-    new Setting(contentEl).setName("Name").addText((t) => {
-      t.setPlaceholder("e.g. WAF rollout, Ad-hoc requests").onChange((v) => (this.name = v));
+    const nameRow = new Setting(contentEl).setName("Name").addText((t) => {
+      t.setPlaceholder("e.g. Operation Pineapple, Odds & ends").onChange((v) => (this.name = v));
       t.inputEl.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           e.preventDefault();
@@ -276,6 +276,7 @@ export class NewQuestModal extends NkModal {
       });
       window.setTimeout(() => t.inputEl.focus(), 0);
     });
+    nameRow.settingEl.addClass("nk-name-row");
 
     this.typeEl = contentEl.createDiv({ cls: "nk-qtype-row" });
     this.drawType();

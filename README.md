@@ -74,13 +74,13 @@ A quest is a folder with a same-named note inside it:
 
 ```
 Work/
-├── Work.kanban                 ← the board
+├── Work.kanban                     ← the board
 ├── Quests/
-│   ├── WAF Rollout/
-│   │   ├── WAF Rollout.md      ← quest note (Start, Target, Type, ## Goal)
-│   │   └── Set up staging.md   ← tasks
+│   ├── Operation Pineapple/
+│   │   ├── Operation Pineapple.md  ← quest note (Start, Target, Type, ## Goal)
+│   │   └── Set up staging.md       ← tasks
 │   └── Ad-hoc requests/
-└── Loose note.md               ← "No quest" inbox
+└── Loose note.md                   ← "No quest" inbox
 ```
 
 - **Definite quests** have a goal and an end: Start/Target dates, progress, numbered steps, branches.

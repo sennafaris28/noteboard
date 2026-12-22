@@ -77,7 +77,7 @@ export function questsRootPath(config: BoardConfig): string {
   return normalizePath(config.folder ? `${config.folder}/${sub}` : sub);
 }
 
-/** Vault path of one quest's folder, e.g. `Work/Quests/WAF Rollout`. */
+/** Vault path of one quest's folder, e.g. `Work/Quests/Operation Pineapple`. */
 export function questFolderPath(config: BoardConfig, quest: string): string {
   return normalizePath(`${questsRootPath(config)}/${quest}`);
 }

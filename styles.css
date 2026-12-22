@@ -496,6 +496,7 @@ body {
   padding: 10px 12px 8px;
   border-radius: 10px;
   background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
 }
 /* Properties in two columns side by side; one column when the card is narrow. */
 .nk-card-modal-panel { container-type: inline-size; }
@@ -643,6 +644,12 @@ body {
 .nk-cp-hexinput.is-invalid { box-shadow: 0 0 0 2px var(--text-error); }
 .nk-option-row { gap: 6px; }
 .nk-prompt-row { border: none; padding-top: 4px; }
+/* New quest: the name field takes the whole row */
+.nk-name-row { align-items: center; }
+.nk-name-row .setting-item-name { padding-top: 0; }
+.nk-name-row .setting-item-info { flex: 0 0 auto; margin-right: 16px; }
+.nk-name-row .setting-item-control { flex: 1 1 auto; }
+.nk-name-row .setting-item-control input { width: 100%; }
 
 /* ---------- Page icon (Notion-style) ---------- */
 .nk-icon-zone { margin-bottom: 6px; }
